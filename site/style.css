@@ -296,3 +296,23 @@ dialog h2 { font: 600 26px "Cormorant Garamond", Georgia, serif; }
 #unlock input { flex: 1; min-width: 0; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-size: 14px; letter-spacing: 0.08em; }
 #unlock button { background: var(--accent); color: #1a0d04; border: 0; border-radius: 9px; padding: 0 14px; font-weight: 600; cursor: pointer; }
 #unlock-msg { width: 100%; margin: 0; font-size: 12px; color: var(--dim); min-height: 1em; }
+
+.loader-note a, #about a { color: #ffd9c0; text-decoration: underline; text-underline-offset: 2px; }
+#loader.done .loader-note { pointer-events: none; }
+#credit { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 5; font: 500 11px Inter, sans-serif; color: rgba(220, 228, 236, 0.55); text-decoration: none; padding: 4px 8px; border-radius: 99px; background: rgba(11, 16, 22, 0.35); }
+#credit:hover { color: #ffd9c0; }
+@media (max-width: 760px) { #credit { bottom: auto; top: calc(var(--pad) + 6px + env(safe-area-inset-top)); } }
+#about { position: fixed; max-height: none; overflow: visible; }
+#about .x { position: absolute; top: 10px; right: 10px; margin: 0; }
+#about .x button { width: 32px; height: 32px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; }
+#about h2 { padding-right: 36px; }
+#about ul { margin: 8px 0; } #about li { margin: 3px 0; font-size: 13px; }
+
+#me { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; }
+#me[hidden] { display: none; }
+#me i { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: #3b8cff; border: 2.5px solid #fff; box-shadow: 0 0 0 0 rgba(59, 140, 255, 0.6); animation: mepulse 2s infinite; }
+#me span { position: absolute; left: 14px; top: -10px; white-space: nowrap; font: 600 12px Inter, sans-serif; color: #fff; background: rgba(30, 90, 200, 0.85); padding: 2px 7px; border-radius: 99px; }
+@keyframes mepulse { 70% { box-shadow: 0 0 0 16px rgba(59, 140, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(59, 140, 255, 0); } }
+#here-msg { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--pad) + 52px + env(safe-area-inset-top)); z-index: 7; padding: 8px 14px; font-size: 13px; max-width: calc(100vw - 32px); text-align: center; }
+#here-msg[hidden] { display: none; }
+#btn-here.on { color: #7fb4ff; }

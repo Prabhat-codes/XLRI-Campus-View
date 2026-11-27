@@ -740,6 +740,40 @@ function openMenu(which) {
 }
 $('btn-places').addEventListener('click', () => openMenu('menu-places'));
 $('btn-time').addEventListener('click', () => openMenu('menu-time'));
+// ---------------------------------------------------------------- you are here (GPS)
+const me = { on: false, pos: new THREE.Vector3(), acc: 0, first: true, watch: null };
+let hereTimer = 0;
+function hereMsg(t) { const m = $('here-msg'); m.textContent = t; m.hidden = !t; clearTimeout(hereTimer); if (t) hereTimer = setTimeout(() => (m.hidden = true), 6000); }
+$('btn-here').addEventListener('click', () => {
+  openMenu(null);
+  if (me.on) { flyTo({ x: me.pos.x, y: -me.pos.z, dist: 320, tilt: 55 }); return; }
+  if (!navigator.geolocation) { hereMsg('This browser cannot share your location.'); return; }
+  hereMsg('Finding you…');
+  $('btn-here').classList.add('on');
+  me.watch = navigator.geolocation.watchPosition((p) => {
+    const x = (p.coords.longitude - meta.origin[1]) * meta.mx, y = (p.coords.latitude - meta.origin[0]) * meta.my;
+    const [x0, y0, x1, y1] = meta.bounds;
+    if (x < x0 || x > x1 || y < y0 || y > y1) {
+      const km = Math.hypot(x, y) / 1000;
+      hereMsg(`You're about ${km < 10 ? km.toFixed(1) : Math.round(km)} km from XLRI, outside this map.`);
+      me.on = false; $('me').hidden = true; return;
+    }
+    me.on = true; me.acc = p.coords.accuracy; me.pos.set(x, 2, -y);
+    $('me').hidden = false;
+    if (me.first) { me.first = false; hereMsg(me.acc > 80 ? `Approximate location (within ${Math.round(me.acc)} m)` : ''); flyTo({ x, y, dist: 320, tilt: 55 }); }
+  }, (err) => {
+    $('btn-here').classList.remove('on'); me.watch = null;
+    hereMsg(err.code === 1 ? 'Location is blocked. Allow it for this site in your browser settings, then try again.' : "Couldn't get your location. Try again outside or with GPS on.");
+  }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+});
+const meV = new THREE.Vector3();
+function placeMe() {
+  if (!me.on) return;
+  meV.copy(me.pos).project(camera);
+  const x = (meV.x * 0.5 + 0.5) * innerWidth, y = (-meV.y * 0.5 + 0.5) * innerHeight;
+  const el = $('me'); el.style.visibility = meV.z < 1 ? 'visible' : 'hidden';
+  el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+}
 $('custom-time').addEventListener('click', () => { $('timebar').hidden = !$('timebar').hidden; });
 canvas.addEventListener('pointerdown', () => openMenu(null));
 let quality = 'high';
@@ -794,6 +828,7 @@ function frame(now) {
   }
   stepFly(now);
   stepKeys(dt);
+  placeMe();
   if (!fly) {
     // keep the map under the camera and the camera above the ground
     const [x0, y0, x1, y1] = meta.bounds;

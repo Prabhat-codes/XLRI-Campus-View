@@ -6,6 +6,13 @@
 <title>XLRI Jamshedpur in 3D</title>
 <meta name="description" content="Fly around the XLRI Jamshedpur campus and its neighbourhood in 3D: 33,000 buildings raised from open map data over satellite imagery.">
 <meta name="theme-color" content="#0b1016">
+<meta name="author" content="Prabhat N">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://xlri-campus-view.vercel.app/">
+<meta property="og:title" content="XLRI Jamshedpur in 3D · made by Prabhat N">
+<meta property="og:description" content="Explore the XLRI campus in 3D: find any building, what's open now, where to eat, and ask anything. Made by Prabhat N.">
+<meta property="og:image" content="https://xlri-campus-view.vercel.app/img/loading.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -23,6 +30,9 @@
 <body>
 <canvas id="view" aria-label="3D map of XLRI Jamshedpur"></canvas>
 <div id="labels" aria-hidden="true"></div>
+<div id="me" hidden><i></i><span>You are here</span></div>
+<div id="here-msg" class="panel" role="status" hidden></div>
+<a id="credit" href="https://wa.me/919987540623" target="_blank" rel="noopener">by Prabhat N</a>
 
 <div id="loader">
   <div class="loader-photo" aria-hidden="true"></div>
@@ -33,7 +43,7 @@
     <div class="loader-bar"><i id="loader-fill"></i></div>
     <div class="loader-msg" id="loader-msg">Fetching the map</div>
   </div>
-  <p class="loader-note">Not affiliated with XLRI. Made by a student.</p>
+  <p class="loader-note">Made by <a href="https://wa.me/919987540623" target="_blank" rel="noopener">Prabhat N</a> · Not affiliated with XLRI</p>
 </div>
 
 <nav class="panel" id="tools" aria-label="Map options">
@@ -109,25 +119,24 @@
       <input id="time" type="range" min="0" max="24" step="0.05" value="16.65" aria-label="Time of day">
     </div>
   </div>
+  <button class="panel fab-btn" id="btn-here" aria-label="You are here" title="You are here"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
   <button class="panel fab-btn" id="btn-places" aria-expanded="false" aria-controls="menu-places" aria-label="Go to a place"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 21V5l8-3v19M12 21V9l8 3v9M2 21h20M7 8h2M7 12h2M7 16h2M15 14h2M15 17h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button class="panel fab-btn" id="btn-time" aria-expanded="false" aria-controls="menu-time" aria-label="Time of day"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
 </div>
 
 <dialog id="about">
+  <form method="dialog" class="x"><button aria-label="Close">&times;</button></form>
   <h2>About this map</h2>
   <p>A 3D model of the XLRI Jamshedpur campus and roughly 5 km around it, built from open data.</p>
   <ul>
-    <li><b>Buildings:</b> footprints from Overture Maps (Google Open Buildings, Microsoft ML Buildings and OpenStreetMap). Heights are estimates, since none of the sources record them here.</li>
+    <li><b>Buildings:</b> footprints from Overture Maps (Google Open Buildings, Microsoft ML Buildings and OpenStreetMap).</li>
     <li><b>Names, roads, water:</b> © OpenStreetMap contributors (ODbL).</li>
     <li><b>Ground imagery:</b> Esri World Imagery (Esri, Maxar, Earthstar Geographics).</li>
-    <li><b>Trees:</b> placed wherever the satellite image shows canopy; individual trees are not surveyed.</li>
-    <li><b>Neighbourhood labels:</b> positioned approximately.</li>
     <li><b>Timings and phone numbers:</b> shared by students; they can change, so call ahead.</li>
     <li><b>Questions asked in "Ask Me Anything"</b> are saved anonymously (just the question) so missing answers can be added.</li>
     <li><b>Restaurants in town:</b> dish picks gathered from a student group chat; names, locations and ratings from Google Maps (November 2026). Opening hours not checked.</li>
   </ul>
-  <p class="small">An unofficial fan project, not affiliated with XLRI.</p>
-  <form method="dialog"><button>Close</button></form>
+  <p class="small">Made by <a href="https://wa.me/919987540623" target="_blank" rel="noopener">Prabhat N</a> (WhatsApp for ideas or fixes).</p>
 </dialog>
 
 <script type="module" src="main.js"></script>
