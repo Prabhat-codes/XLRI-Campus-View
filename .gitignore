@@ -7,6 +7,9 @@ __pycache__/
 .vercel
 .env*
 
+# Node modules
+node_modules/
+
 # phone numbers and staff names: kept on this computer only, pasted into the sheet script by hand
 tools/private/
 tools/apps_script/CampusData.gs
