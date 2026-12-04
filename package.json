@@ -1,0 +1,21 @@
+{
+  "name": "xlri-campus-view",
+  "version": "1.0.0",
+  "description": "A browser 3D map of the XLRI campus and about 5 km around it",
+  "main": "site/main.js",
+  "scripts": {
+    "dev": "python -m http.server 5173 --directory site",
+    "test": "echo \"No tests specified\" && exit 0"
+  },
+  "keywords": [
+    "3d",
+    "map",
+    "xlri",
+    "three.js"
+  ],
+  "author": "Prabhat N",
+  "license": "MIT",
+  "dependencies": {
+    "@vercel/analytics": "^2.0.1"
+  }
+}
