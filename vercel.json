@@ -26,5 +26,12 @@
       "source": "/store-qr",
       "destination": "/store-qr.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/admin.html",
+      "destination": "/admin",
+      "permanent": true
+    }
   ]
 }
