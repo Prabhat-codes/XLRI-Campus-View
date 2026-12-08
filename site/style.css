@@ -326,11 +326,12 @@ html, body { touch-action: none; overscroll-behavior: none; }
 .logo-badge.big { width: 32px; height: 32px; }
 
 /* account: Log in button in the top-right toolbar and its panel */
-#tools #acct-btn { width: auto; display: inline-flex; gap: 6px; padding: 0 12px 0 10px; font-size: 13px; font-weight: 600; color: #ffd9c0; background: var(--accent-soft); border-color: rgba(240, 138, 75, 0.45); }
+#tools #acct-btn { width: auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px 0 10px; font-size: 13px; font-weight: 600; color: #ffd9c0; background: var(--accent-soft); border-color: rgba(240, 138, 75, 0.45); }
 #tools #acct-btn:hover { background: rgba(240, 138, 75, 0.28); }
 #tools #acct-btn.in { width: 40px; padding: 0; background: none; border-color: transparent; }
 #tools #acct-btn.in svg { display: none; }
-#tools #acct-btn.in #acct-label { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #1a0d04; font-size: 11px; letter-spacing: 0.02em; }
+#tools #acct-btn.in #acct-label { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #1a0d04; font-size: 11.5px; line-height: 1; letter-spacing: 0.02em; }
+#tools #acct-btn.pop #acct-label { animation: acct-pop 0.45s cubic-bezier(.3, 1.6, .5, 1); }
 #acct { top: 66px; right: var(--pad); width: min(320px, calc(100vw - 2 * var(--pad))); padding: 14px 14px 12px; z-index: 8; }
 #acct[hidden], #acct-out[hidden], #acct-in[hidden] { display: none; }
 #acct strong { font-size: 15px; }
@@ -351,3 +352,22 @@ html, body { touch-action: none; overscroll-behavior: none; }
 #menu-main svg { flex: none; opacity: 0.85; }
 /* phones: just the person icon top right */
 @media (max-width: 760px) { #tools #acct-btn:not(.in) { width: 40px; padding: 0; } #tools #acct-btn:not(.in) #acct-label { display: none; } }
+
+/* login: panel slides in, button shows progress, success ticks, a wrong password nudges the form */
+#acct:not([hidden]) { animation: acct-in 0.18s ease-out; transform-origin: top right; }
+#acct.closing { animation: acct-out 0.16s ease-in forwards; }
+@keyframes acct-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+@keyframes acct-out { to { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+@keyframes acct-pop { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+#acct #unlock button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: opacity 0.15s; }
+#acct #unlock button:disabled { opacity: 0.75; cursor: default; }
+#acct #unlock button.busy::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(26, 13, 4, 0.3); border-top-color: #1a0d04; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#unlock.shake { animation: shake 0.35s; }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+#unlock-msg.err { color: #ffb4a0; }
+#acct-in:not([hidden]) { animation: acct-in 0.2s ease-out; }
+#acct-done { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; padding: 4px 0; }
+#acct-done[hidden] { display: none; }
+#acct-done i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #2f9e5b; color: #fff; font-style: normal; font-size: 15px; animation: acct-pop 0.4s cubic-bezier(.3, 1.6, .5, 1); }
+@media (prefers-reduced-motion: reduce) { #acct, #acct.closing, #acct-in, #unlock.shake, #acct-done i, #tools #acct-btn.pop #acct-label { animation: none !important; } }

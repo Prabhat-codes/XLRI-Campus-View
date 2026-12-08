@@ -461,11 +461,17 @@ export function setupPlaces(data, { goTo }, food = {}, people = {}) {
   // account panel under the top-right Log in button
   const acct = $('acct');
   function openAcct() {
-    acct.hidden = false; $('acct-btn').setAttribute('aria-expanded', 'true');
+    acct.classList.remove('closing'); acct.hidden = false; $('acct-btn').setAttribute('aria-expanded', 'true');
     if (!CAMPUS) setTimeout(() => $('unlock-user').focus(), 0);
   }
-  function closeAcct() { acct.hidden = true; $('acct-btn').setAttribute('aria-expanded', 'false'); }
-  $('acct-btn').addEventListener('click', (e) => { e.stopPropagation(); acct.hidden ? openAcct() : closeAcct(); });
+  function closeAcct() {
+    if (acct.hidden || acct.classList.contains('closing')) return;
+    $('acct-btn').setAttribute('aria-expanded', 'false');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { acct.hidden = true; return; }
+    acct.classList.add('closing');
+    setTimeout(() => { acct.hidden = true; acct.classList.remove('closing'); }, 160);
+  }
+  $('acct-btn').addEventListener('click', (e) => { e.stopPropagation(); acct.hidden || acct.classList.contains('closing') ? openAcct() : closeAcct(); });
   window.addEventListener('xlri-login', () => { if (!CAMPUS) openAcct(); });
   $('unlock-open').addEventListener('click', (e) => { e.stopPropagation(); openAcct(); });
   document.addEventListener('pointerdown', (e) => { if (!acct.hidden && !acct.contains(e.target) && !$('acct-btn').contains(e.target)) closeAcct(); });
@@ -473,11 +479,20 @@ export function setupPlaces(data, { goTo }, food = {}, people = {}) {
   $('acct-logout').addEventListener('click', () => supa().then((sb) => sb.auth.signOut()).finally(() => location.reload()));
   $('unlock').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const msg = $('unlock-msg'), user = $('unlock-user').value.trim(), pw = $('unlock-code').value.trim();
-    if (!user || !pw) { msg.textContent = 'Enter your username and password.'; return; }
-    msg.textContent = 'Checking...';
-    if (await login(user, pw)) { msg.textContent = ''; $('unlock-code').value = ''; if (!$('chat').hidden) say('bot', 'Logged in! Phone numbers now show on cards and in my answers.'); }
-    else msg.textContent = "That username and password didn't match. Check with the admin who gave you the login.";
+    const f = $('unlock'), msg = $('unlock-msg'), btn = f.querySelector('button'), user = $('unlock-user').value.trim(), pw = $('unlock-code').value.trim();
+    const fail = (t) => { msg.textContent = t; msg.classList.add('err'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); };
+    if (!user || !pw) { fail('Enter your username and password.'); return; }
+    msg.classList.remove('err'); msg.textContent = '';
+    btn.disabled = true; btn.classList.add('busy'); btn.textContent = 'Logging in';
+    const ok = await login(user, pw);
+    btn.disabled = false; btn.classList.remove('busy'); btn.textContent = 'Log in';
+    if (!ok) { fail("That username and password didn't match. Check with the admin who gave you the login."); $('unlock-code').select(); return; }
+    $('unlock-code').value = ''; msg.textContent = 'Logins are given out by the admin. There is no sign-up.';
+    // a short tick, the initials chip pops in, then the panel tucks itself away
+    $('acct-in').hidden = true; $('acct-done').hidden = false;
+    $('acct-btn').classList.add('pop'); setTimeout(() => $('acct-btn').classList.remove('pop'), 500);
+    if (!$('chat').hidden) say('bot', 'Logged in! Phone numbers now show on cards and in my answers.');
+    setTimeout(() => { closeAcct(); setTimeout(() => { $('acct-done').hidden = true; $('acct-in').hidden = false; }, 200); }, 1100);
   });
 
   // --- live Open/Closed taps from the stores, refreshed every 3 minutes
