@@ -1287,12 +1287,12 @@
    "desc": "Main entrance to campus, with the security check."
   },
   {
-   "name": "Exit Gate",
+   "name": "Marine Drive Side Gate",
    "lonlat": [
     86.19071,
     22.81913
    ],
-   "desc": "Campus exit onto Marine Drive."
+   "desc": "Side gate onto Marine Drive."
   }
  ],
  "rename": {

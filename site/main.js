@@ -12,6 +12,37 @@ import { setupPlaces } from './places.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
+
+// ---------------------------------------------------------------- gestures: only the map ever zooms
+// The browser page must never zoom. A trackpad pinch arrives as Ctrl+wheel and a phone pinch as two touches;
+// wherever they land (labels, cards, buttons) they go to the map instead, and while the map is loading or
+// flying they are dropped.
+let mapReady = false;
+const busy = () => !mapReady || !!fly;
+const scroller = (t) => t instanceof Element && t.closest('#chat, #search, dialog, .menu, #menu-places, #menu-time');
+addEventListener('wheel', (e) => {
+  if (e.ctrlKey) e.preventDefault();                       // never let the page zoom
+  if (busy()) { e.preventDefault(); e.stopPropagation(); return; }
+  if (e.target === canvas || (!e.ctrlKey && scroller(e.target))) return;   // plain scrolling in a panel stays a scroll
+  e.preventDefault(); e.stopPropagation();
+  canvas.dispatchEvent(new WheelEvent('wheel', { deltaX: e.deltaX, deltaY: e.deltaY, deltaMode: e.deltaMode, clientX: e.clientX, clientY: e.clientY, ctrlKey: e.ctrlKey, bubbles: true, cancelable: true }));
+}, { passive: false, capture: true });
+for (const t of ['gesturestart', 'gesturechange', 'gestureend']) addEventListener(t, (e) => e.preventDefault(), { passive: false });   // Safari's own pinch
+addEventListener('touchmove', (e) => { if (e.touches.length > 1 || !scroller(e.target)) e.preventDefault(); }, { passive: false });
+// no map gestures until loaded / while flying (the camera is moving on its own then)
+canvas.addEventListener('pointerdown', (e) => { if (busy() && e.pointerType === 'touch' && !e.isPrimary) e.stopImmediatePropagation(); }, { capture: true });
+// on touch screens labels let touches through to the map; a quick tap still opens the label under the finger
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+if (TOUCH) document.documentElement.classList.add('touch');
+let tap = null;
+canvas.addEventListener('pointerdown', (e) => { tap = e.isPrimary ? { x: e.clientX, y: e.clientY, t: performance.now(), n: 1 } : (tap && (tap.n = 2), tap); });
+canvas.addEventListener('pointerup', (e) => {
+  if (!TOUCH || !tap || tap.n > 1 || performance.now() - tap.t > 400 || Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) return;
+  for (const el of document.querySelectorAll('#labels .lb:not(.off)')) {
+    const r = el.getBoundingClientRect();
+    if (e.clientX > r.left - 8 && e.clientX < r.right + 8 && e.clientY > r.top - 8 && e.clientY < r.bottom + 8) { el.click(); return; }
+  }
+});
 const D2R = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -25,7 +56,7 @@ function step(msg) {
   if (msg) $('loader-msg').textContent = msg;
 }
 // bump DATA_VERSION whenever site/data changes, so browsers never mix new code with old cached data
-const DATA_VERSION = '9';
+const DATA_VERSION = '10';
 const D = (f) => `data/${f}?v=${DATA_VERSION}`;
 const texLoader = new THREE.TextureLoader();
 const loadTex = (url) => new Promise((res, rej) => texLoader.load(url, res, undefined, rej));
@@ -113,6 +144,21 @@ async function boot() {
     fetch(D('contacts.json')).then((r) => (r.ok ? r.json() : { contacts: [] })).catch(() => ({ contacts: [] })),
   ]);
   meta = m;
+  // hand fixes on top of the baked data:
+  // the open ground north of Admin/LC1 (west of the Teachers' Residence) is not campus, so the outline
+  // runs along the road above LC1 and the ground's east edge instead of cutting across it
+  const edge = [];
+  for (let i = 0; i < meta.campus.length; i += 2) edge.push([meta.campus[i], meta.campus[i + 1]]);
+  const cut = edge.findIndex(([x, y]) => x === -10.8 && y === 315.1);
+  if (cut >= 0) edge.splice(cut + 1, 0, [-4, 94], [-4, -187], [-130, -187]);
+  // the football turf, tennis court, basketball court and football ground south of the main road are campus too
+  const sw = edge.findIndex(([x, y]) => x === -121.7 && y === -344);
+  if (sw >= 0) edge.splice(sw + 1, 0, [58, -301], [58, -424], [215, -424], [215, -300]);
+  meta.campus = edge.flat();
+  for (const l of meta.labels) if (l.n === 'Football Turf' || l.n === 'Tennis Court') l.k = 'campus';
+  meta.labels.push({ n: 'Basketball Court', x: 121, y: -401, h: 0, k: 'campus', nocard: true },
+    { n: 'Basketball Court ', x: 76, y: 377, h: 0, k: 'campus', nocard: true });   // the one by the Marine Drive side gate (trailing space keeps the names apart)
+  meta.labels.push({ n: 'Cooperative Gate', x: -130, y: -187, h: 3, k: 'campus', nocard: true });
   PL = setupPlaces(placesData, { goTo }, foodData, contactsData);
   buildGround(ground, campusTex);
   buildWater();
@@ -143,6 +189,7 @@ async function boot() {
   buildRoads();
   await document.fonts.load('700 92px "Cormorant Garamond"').catch(() => {});   // the gate sign is drawn with it
   for (const g of meta.gates || []) buildGate(g);
+  buildCampusEdge();
   buildRoadGlow();
   buildLabels();
   buildPlaces();
@@ -153,8 +200,10 @@ async function boot() {
   setView({ x: 0, y: -150, dist: 5200, heading: 0, tilt: 12 });
   renderer.setAnimationLoop(frame);
   await nextFrame();
+  dimOutsideCampus();
   $('loader').classList.add('done');
   setTimeout(() => flyTo(HOME, 4200), 500);
+  setTimeout(() => { mapReady = true; }, 4900);   // zoom stays locked until the opening flight has landed
   setTimeout(() => $('hint').classList.add('gone'), 9000);
 }
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -452,6 +501,83 @@ function buildRoads() {
   scene.add(shoulder, top);
 }
 
+// ---------------------------------------------------------------- campus edge
+// a thin soft glow along the campus boundary: a bright core line inside a wide faint halo
+function edgeRibbon(pts, w, y) {
+  const pos = [], n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % n];
+    const len = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / len * w / 2, ny = (bx - ax) / len * w / 2;
+    const q = [[ax + nx, ay + ny], [ax - nx, ay - ny], [bx - nx, by - ny], [bx + nx, by + ny]].map(([x, z]) => [x, y, -z]);
+    pos.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return g;
+}
+// everything outside the campus outline is drawn a little greyer and dimmer, fading in over ~45 m past the edge,
+// so the eye stays on campus (a true blur would mean an extra full-screen pass, too heavy for phones)
+const CAMPUS_DIM = { uCampusPts: { value: [] }, uCampusN: { value: 0 }, uDim: { value: 0.32 } };
+function dimOutsideCampus() {
+  const MAX = 48, pts = [];
+  for (let i = 0; i < meta.campus.length && pts.length < MAX; i += 2) pts.push(new THREE.Vector2(meta.campus[i], meta.campus[i + 1]));
+  CAMPUS_DIM.uCampusN.value = pts.length;
+  while (pts.length < MAX) pts.push(new THREE.Vector2());
+  CAMPUS_DIM.uCampusPts.value = pts;
+  scene.traverse((o) => {
+    if (!o.isMesh || o.userData.noDim || o === sky) return;
+    for (const mat of [].concat(o.material)) {
+      if (!mat || mat.userData.dim || !(mat.isMeshStandardMaterial || mat.isMeshLambertMaterial || mat.isMeshBasicMaterial || mat.isMeshPhongMaterial)) continue;
+      mat.userData.dim = true;
+      const prev = mat.onBeforeCompile, key0 = mat.customProgramCacheKey();   // taken before the swap: it is the old hook's source, so materials keep separate programs
+      mat.onBeforeCompile = (sh, r) => {
+        if (prev) prev.call(mat, sh, r);
+        Object.assign(sh.uniforms, CAMPUS_DIM);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCampusW;')
+          .replace('#include <project_vertex>', `#include <project_vertex>
+            #ifdef USE_INSTANCING
+              vCampusW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xz;
+            #else
+              vCampusW = (modelMatrix * vec4(transformed, 1.0)).xz;
+            #endif`);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+            varying vec2 vCampusW; uniform vec2 uCampusPts[${MAX}]; uniform int uCampusN; uniform float uDim;`)
+          .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+            {
+              vec2 q = vec2(vCampusW.x, -vCampusW.y);   // scene z is -north
+              bool inside = false; float dmin = 1e9;
+              for (int i = 0; i < ${MAX}; i++) {
+                if (i >= uCampusN) break;
+                vec2 a = uCampusPts[i], b = uCampusPts[i + 1 < uCampusN ? i + 1 : 0];
+                if ((a.y > q.y) != (b.y > q.y) && q.x < (b.x - a.x) * (q.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+                vec2 ab = b - a; float t = clamp(dot(q - a, ab) / dot(ab, ab), 0.0, 1.0);
+                dmin = min(dmin, length(q - a - ab * t));
+              }
+              if (!inside) {
+                float k = uDim * smoothstep(0.0, 45.0, dmin);
+                float lum = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
+                gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(lum) * 0.72, k);
+              }
+            }`);
+      };
+      mat.customProgramCacheKey = () => key0 + '|campusdim';
+      mat.needsUpdate = true;
+    }
+  });
+}
+function buildCampusEdge() {
+  const pts = [];
+  for (let i = 0; i < meta.campus.length; i += 2) pts.push([meta.campus[i], meta.campus[i + 1]]);
+  const mat = (opacity, depthTest = true) => new THREE.MeshBasicMaterial({ color: 0xffe2bd, transparent: true, opacity, depthWrite: false, depthTest, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+  // halo, glow, bright core; then a faint copy drawn over trees and roofs so the edge never vanishes under them
+  for (const [w, o, d] of [[14, 0.08, true], [6, 0.16, true], [2.2, 0.85, true], [2.2, 0.22, false]]) {
+    const m = new THREE.Mesh(edgeRibbon(pts, w, 1.2), mat(o, d));
+    m.renderOrder = 3;
+    m.userData.noDim = true;
+    scene.add(m);
+  }
+}
+
 // ---------------------------------------------------------------- campus gates
 // Modelled on the XLRI main gate: a tall ochre pillar with the emblem panel, a cream pillar,
 // an ochre beam carrying the name, and red sliding gates. Local X runs across the road, Z along it.
@@ -571,11 +697,11 @@ function buildLabels() {
     const el = document.createElement('div');
     el.className = 'lb off ' + l.k + (l.cls || '') + (l.d || PL.get(l.n) ? ' has-d' : '');
     el.textContent = l.n;
-    el.addEventListener('click', () => { flyToLabel(l); PL.showCard(l, true); });
-    el.addEventListener('mouseenter', () => PL.showCard(l, false));
+    el.addEventListener('click', () => { flyToLabel(l); if (!l.nocard) PL.showCard(l, true); });
+    el.addEventListener('mouseenter', () => { if (!l.nocard) PL.showCard(l, false); });
     el.addEventListener('mouseleave', () => PL.hideCard(false));
     host.appendChild(el);
-    labels.push({ ...l, el, pos: new THREE.Vector3(l.x, l.h + (l.k === 'area' || l.k === 'home' ? 30 : 1.5), -l.y), w: l.n.length * 7.2 + 22, rank: rank[l.k], shown: false });
+    labels.push({ ...l, el, dy: l.n === 'Bishu Da' ? 17 : 0, pos: new THREE.Vector3(l.x, l.h + (l.k === 'area' || l.k === 'home' ? 30 : 1.5), -l.y), w: l.n.length * 7.2 + 22, rank: rank[l.k], shown: false });
   }
   labels.sort((a, b) => a.rank - b.rank);
 }
@@ -584,8 +710,12 @@ function updateLabels() {
   const dist = camera.position.distanceTo(controls.target);
   const W = innerWidth, H = innerHeight, taken = [];
   // close up: campus names win; far out: neighbourhoods win
-  const order = dist < 1600 ? [...labels].reverse() : labels;
-  for (const l of order) {
+  const order = dist < 1600 ? [...labels].reverse() : labels;   // (Jampot/Bishu Da handled below)
+  const jampot = labels.find((x) => x.n === 'Jampot');
+  const bishu = labels.find((x) => x.n === 'Bishu Da');
+  // Jampot and Bishu Da share one small building: place the pair first so neither gets crowded out
+  const order2 = jampot && bishu ? [jampot, bishu, ...order.filter((x) => x !== jampot && x !== bishu)] : order;
+  for (const l of order2) {
     let show = labelsOn;
     if (l.k === 'campus') show &&= dist < 2300;
     if (l.k === 'area') show &&= dist > 900;
@@ -595,13 +725,15 @@ function updateLabels() {
     let x = 0, y = 0;
     if (show) {
       v3.copy(l.pos).project(camera);
-      x = (v3.x * 0.5 + 0.5) * W; y = (-v3.y * 0.5 + 0.5) * H;
+      x = (v3.x * 0.5 + 0.5) * W; y = (-v3.y * 0.5 + 0.5) * H + l.dy;
       show = v3.z < 1 && x > -20 && x < W && y > 60 && y < H - 20;
       if (show && l.k === 'campus' && camera.position.distanceTo(l.pos) > 2600) show = false;
     }
     if (show) {
       const box = [x - 6, y - 8, x + l.w, y + 8];
-      if (taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) show = false;
+      // Bishu Da shares Jampot's building: it sits on the line under Jampot and shows whenever Jampot does
+      if (l === jampot || l === bishu) taken.push(box);
+      else if (taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) show = false;
       else taken.push(box);
     }
     if (show) l.el.style.transform = `translate(${Math.round(x - 4)}px, ${Math.round(y - 9)}px)`;
@@ -728,18 +860,18 @@ for (const b of document.querySelectorAll('#presets button')) {
 }
 
 // ---------------------------------------------------------------- UI
-$('t-about').addEventListener('click', () => $('about').showModal());
-// bottom-right menus: places and time of day; only one open at a time, the map closes them
+// bottom-right hamburger: a main menu that leads to places, time of day and About; one open at a time, the map closes them
+const MENUS = ['menu-main', 'menu-places', 'menu-time'];
 function openMenu(which) {
-  for (const [m, b] of [['menu-places', 'btn-places'], ['menu-time', 'btn-time']]) {
-    const on = m === which && $(m).hidden;
-    $(m).hidden = !on;
-    $(b).setAttribute('aria-expanded', on);
-    $(b).classList.toggle('on', on);
-  }
+  for (const m of MENUS) $(m).hidden = !(m === which && $(m).hidden);
+  const any = MENUS.some((m) => !$(m).hidden);
+  $('btn-menu').setAttribute('aria-expanded', any);
+  $('btn-menu').classList.toggle('on', any);
 }
-$('btn-places').addEventListener('click', () => openMenu('menu-places'));
-$('btn-time').addEventListener('click', () => openMenu('menu-time'));
+$('btn-menu').addEventListener('click', () => openMenu(MENUS.some((m) => !$(m).hidden) ? null : 'menu-main'));
+$('m-places').addEventListener('click', () => openMenu('menu-places'));
+$('m-time').addEventListener('click', () => openMenu('menu-time'));
+$('m-about').addEventListener('click', () => { openMenu(null); $('about').showModal(); });
 // ---------------------------------------------------------------- you are here (GPS)
 const me = { on: false, pos: new THREE.Vector3(), acc: 0, first: true, watch: null };
 let hereTimer = 0;
@@ -815,7 +947,7 @@ function stepKeys(dt) {
 }
 
 // ---------------------------------------------------------------- frame
-let last = performance.now(), whereTick = 0;
+let last = performance.now();
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
@@ -851,14 +983,6 @@ function frame(now) {
   composer.render();
   updateLabels();
 
-  if (now - whereTick > 250) {
-    whereTick = now;
-    const x = controls.target.x, y = -controls.target.z;
-    let best = dist > 2500 ? { n: 'Jamshedpur' } : null, bd = dist > 2500 ? 0 : 260;
-    for (const l of meta.labels) { const dd = Math.hypot(l.x - x, l.y - y) * (l.k === 'area' ? 0.35 : 1); if (dd < bd) { bd = dd; best = l; } }
-    $('where-name').textContent = best ? best.n : 'Jamshedpur';
-    $('where-coords').textContent = `${(meta.origin[0] + y / meta.my).toFixed(4)}° N ${(meta.origin[1] + x / meta.mx).toFixed(4)}° E · eye ${Math.round(camera.position.y)} m`;
-  }
 }
 
 window.__map = { renderer, scene, camera, composer, controls, flyTo, setTime };   // handy from the console

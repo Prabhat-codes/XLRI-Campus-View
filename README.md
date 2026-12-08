@@ -34,6 +34,28 @@ When you change anything in `site/data/`, bump `DATA_VERSION` near the top of `s
 
 The assistant runs entirely in the browser (`site/places.js`): it matches questions against names, aliases and tags, and works out what is open from the current time in IST. It has no server and no API key.
 
+## Backend (Supabase)
+
+Everything that used to live in the Google Sheet is in the Supabase project **xlri-campus-view-admin**:
+logins, the phone numbers only logged-in people see, feedback, Ask Me Anything questions, and the stores'
+Open/Closed taps. Admin page: `/admin.html`. Database setup: `supabase/`. The admin password, API key and store
+passwords are in `tools/private/` (git-ignored, this computer only).
+
+### Create logins from a script (API)
+
+```bash
+curl -X POST https://emdgbvftdjiyozwncgij.supabase.co/functions/v1/admin-users   -H "x-admin-key: YOUR_KEY" -H "Content-Type: application/json"   -d '{"action":"add","users":[{"username":"pgdm25042","name":"Riya Sen"}]}'
+```
+
+Returns `{"ok":true,"created":[{"user":"pgdm25042","pw":"..."}],"skipped":[],"failed":[]}`. A user's
+`password` can be given instead of a random one. Other actions: `list`, `reset` / `remove` (with
+`username`), `stores`, `store-password` (with `store`). The key goes only in the header; keep it out of the site.
+
+### Update the phone numbers
+
+Edit `tools/private/campus.json`, run `python tools/build_campus_data.py`, then run the generated
+`tools/private/campus_upload.sql` in the Supabase SQL editor.
+
 ## Rebuild the data
 
 The raw downloads live in `raw/` (not committed). To regenerate `site/data/`:

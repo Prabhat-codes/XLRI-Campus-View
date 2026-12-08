@@ -1,5 +1,5 @@
 {
- "_note": "Public list of campus support roles. Names and numbers are only served to the campus version.",
+ "_note": "Public list of campus support roles. Names and numbers are only served to logged-in users, from Supabase.",
  "contacts": [
   {
    "role": "Ad Empire, Bistupur (owner)",

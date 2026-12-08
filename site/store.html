@@ -65,13 +65,13 @@
   </section>
   <button class="small" id="logout" hidden>Not your store? Log out</button>
 </main>
-<script>
-  // same list as STORES in tools/apps_script/Code.gs
+<script type="module">
+  import { rest } from './supa.js';
+  // same list as the stores table in Supabase
   const STORES = ["Aiyer's Café", 'Jampot', 'Bishu Da', 'Aziz Juice Center', 'Shaligram', 'Jaima', 'Gents Saloon', 'Campus Cafe', 'Dadoos', 'XLRI Dhaba', 'GMP Mess'];
   const $ = (id) => document.getElementById(id);
   const KEY = 'xlri-store-login';
-  let API = '', me = null;
-  const get = (q) => fetch(API + '?' + new URLSearchParams(q)).then((r) => r.json());
+  let me = null;
   const fmt = (ms) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' }).format(new Date(ms));
 
   function showNow(st) {
@@ -85,17 +85,19 @@
   async function enter() {
     $('login').hidden = true; $('panel').hidden = false; $('logout').hidden = false;
     $('title').textContent = me.store;
-    try { const r = await get({ action: 'status' }); showNow(r.status && r.status[me.store]); } catch { $('panel-msg').textContent = 'Could not load the current status. Check your internet.'; }
+    try { const rows = await rest(`store_status?select=is_open,updated_at&name=eq.${encodeURIComponent(me.store)}`); showNow(rows[0] ? { open: rows[0].is_open, at: Date.parse(rows[0].updated_at) } : null); } catch { $('panel-msg').textContent = 'Could not load the current status. Check your internet.'; }
   }
   async function mark(open) {
     $('panel-msg').textContent = 'Saving…';
     $('b-open').disabled = $('b-closed').disabled = true;
     try {
-      const r = await get({ action: 'set', store: me.store, pw: me.pw, open: open ? '1' : '0' });
-      if (r.ok) { showNow(r.status); $('panel-msg').textContent = open ? 'Done. Students now see you as open.' : 'Done. Students now see you as closed.'; }
-      else if (r.error === 'password') { $('panel-msg').textContent = 'Your password changed. Please log in again.'; logout(); }
-      else $('panel-msg').textContent = 'Something went wrong. Try again.';
-    } catch { $('panel-msg').textContent = 'No internet? Try again in a moment.'; }
+      const rows = await rest('rpc/set_store_status', { method: 'POST', body: { p_store: me.store, p_pw: me.pw, p_open: open } });
+      showNow({ open: rows[0].is_open, at: Date.parse(rows[0].updated_at) });
+      $('panel-msg').textContent = open ? 'Done. Students now see you as open.' : 'Done. Students now see you as closed.';
+    } catch (err) {
+      if (err.message === 'password') { $('panel-msg').textContent = 'Your password changed. Please log in again.'; logout(); }
+      else $('panel-msg').textContent = 'No internet? Try again in a moment.';
+    }
     $('b-open').disabled = $('b-closed').disabled = false;
   }
   function logout() { try { localStorage.removeItem(KEY); } catch {} me = null; $('panel').hidden = true; $('logout').hidden = true; $('login').hidden = false; $('title').textContent = 'Mark your store open or closed'; }
@@ -108,8 +110,8 @@
     const store = $('store').value, pw = $('pw').value.trim();
     $('go').disabled = true; $('login-msg').className = 'msg'; $('login-msg').textContent = 'Checking…';
     try {
-      const r = await get({ action: 'login', store, pw });
-      if (r.ok) { me = { store, pw }; try { localStorage.setItem(KEY, JSON.stringify(me)); } catch {} enter(); }
+      const ok = await rest('rpc/store_login', { method: 'POST', body: { p_store: store, p_pw: pw } });
+      if (ok === true) { me = { store, pw }; try { localStorage.setItem(KEY, JSON.stringify(me)); } catch {} enter(); }
       else { $('login-msg').className = 'msg err'; $('login-msg').textContent = 'Wrong password for ' + store + '.'; }
     } catch { $('login-msg').className = 'msg err'; $('login-msg').textContent = 'No internet? Try again.'; }
     $('go').disabled = false;
@@ -118,7 +120,6 @@
   (async () => {
     const want = new URLSearchParams(location.search).get('s');
     for (const s of STORES) { const o = document.createElement('option'); o.textContent = s; if (s === want) o.selected = true; $('store').append(o); }
-    try { API = (await fetch('data/places.json', { cache: 'no-cache' }).then((r) => r.json())).feedbackUrl; } catch {}
     try { me = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { me = null; }
     if (me && want && me.store !== want) me = null;   // scanned another store's QR on this phone
     if (me) enter(); else { $('login').hidden = false; }

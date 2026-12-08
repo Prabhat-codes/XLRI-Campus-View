@@ -1,3 +1,4 @@
+import { supa, hasSession, toEmail, rest } from './supa.js';
 // Campus directory: info cards, search, and a small offline assistant that answers from
 // data/places.json (tags, opening hours in IST, phone numbers). No server, no API key.
 
@@ -64,8 +65,8 @@ const stem = (t) => (t.length > 3 && t.endsWith('s') ? t.slice(0, -1) : t);
 
 let PLACES = [];
 let CONTACTS = [];
-let CAMPUS = false;   // true once the campus code has unlocked names and numbers
-const LOCKED = 'Phone numbers are only in the campus version. On campus? Tap "Unlock phone numbers" below.';
+let CAMPUS = false;   // true once a login has unlocked names and numbers
+const LOCKED = 'Phone numbers show once you log in. Tap "Log in to see phone numbers" below.';
 function setContacts(list) {
   CONTACTS = list.map((c) => ({ ...c, name: c.name || c.role, phones: c.phones || [], _tags: c.tags.map((t) => stem(norm(t))), _words: norm((c.name || '') + ' ' + c.role).split(' ').map(stem) }));
 }
@@ -317,7 +318,8 @@ export function setupPlaces(data, { goTo }, food = {}, people = {}) {
     if (d) card.append(el('p', null, d));
     if (p && p.hours) card.append(el('p', 'hours', 'Hours: ' + hoursText(p) + (p.note ? ` · ${p.note}` : '')));
     if (p && p.phone) card.append(phoneLink(p.phone, p.phoneLabel));
-    if (!CAMPUS && ((p && p.hasPhone) || CONTACTS.some((c) => c.place === l.n))) card.append(el('p', 'hours', 'Phone numbers are in the campus version (Ask Me Anything, then Unlock phone numbers).'));
+    if (p && p.phone) for (const m of p.morePhones || []) card.append(phoneLink(m.phone, m.phoneLabel));
+    if (!CAMPUS && ((p && p.hasPhone) || CONTACTS.some((c) => c.place === l.n))) { const b = el('button', 'login-link', 'Log in to see the phone number'); b.type = 'button'; b.addEventListener('click', () => window.dispatchEvent(new Event('xlri-login'))); card.append(b); }
     const people = CONTACTS.filter((c) => c.place === l.n);
     if (people.length) {
       card.append(el('div', 'sub', 'Contacts'));
@@ -355,69 +357,6 @@ export function setupPlaces(data, { goTo }, food = {}, people = {}) {
   card.addEventListener('mouseenter', () => clearTimeout(hideTimer));
   card.addEventListener('mouseleave', () => { if (!pinned) hideCard(false); });
 
-  // --- search
-  const sBox = $('search'), sIn = $('search-input'), sRes = $('search-results');
-  const SUGGEST = ['South Indian', 'Printouts', 'Juice', 'Late night food', 'Pasta', 'Momos', 'Dessert', 'Stationery', 'Gym', 'Hostels', 'Parties'];
-  function drawResults() {
-    sRes.replaceChildren();
-    const q = sIn.value.trim();
-    if (!q) {
-      const row = el('div', 'suggest');
-      for (const s of SUGGEST) { const b = el('button', null, s); b.addEventListener('click', () => { sIn.value = s; drawResults(); sIn.focus(); }); row.append(b); }
-      sRes.append(el('div', 'hint', 'Try'), row);
-      return;
-    }
-    const hits = search(q);
-    if (!hits.length) { sRes.append(el('div', 'hint', `Nothing for "${q}" yet. Try "food" or "printouts", or ask the assistant.`)); return; }
-    hits.forEach((p, i) => {
-      const b = el('button', 'result' + (i === 0 ? ' first' : ''));
-      b.setAttribute('role', 'option');
-      const top = el('div', 'r-top');
-      top.append(el('span', 'r-name', p.name));
-      const st = p.kind === 'restaurant' ? (p.rating ? el('span', 'pill rating', `\u2605 ${p.rating}`) : null) : statusPill(status(p));
-      if (st) top.append(st);
-      b.append(top);
-      const qn = norm(q);
-      if (p.kind === 'restaurant') {
-        const m = matchDishes(p, qn, queryTokens(qn));
-        b.append(el('div', 'r-sub', `${m.length ? m.slice(0, 2).map((d) => d.d).join(', ') + ' \u00b7 ' : ''}${p.area}`));
-        b.addEventListener('click', () => { closeSearch(); goTo(p.name); });
-        sRes.append(b);
-        return;
-      }
-      const tag = (p.tags || []).find((t) => norm(t).includes(stem(qn)) || qn.includes(norm(t)));
-      b.append(el('div', 'r-sub', tag && norm(p.name).indexOf(qn) < 0 ? `${tag} · ${p.desc}` : p.desc || ''));
-      b.addEventListener('click', () => { closeSearch(); goTo(p.name); });
-      sRes.append(b);
-    });
-  }
-  function openSearch(prefill) {
-    sBox.hidden = false;
-    $('search-btn').setAttribute('aria-expanded', 'true');
-    if (typeof prefill === 'string') sIn.value = prefill;
-    drawResults();
-    sIn.focus();
-    sIn.select();
-  }
-  function closeSearch() { sBox.hidden = true; $('search-btn').setAttribute('aria-expanded', 'false'); }
-  $('search-btn').addEventListener('click', () => (sBox.hidden ? openSearch() : closeSearch()));
-  sIn.addEventListener('input', drawResults);
-  sIn.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { const f = sRes.querySelector('.result'); if (f) f.click(); }
-    if (e.key === 'Escape') closeSearch();
-    if (e.key === 'ArrowDown') { const f = sRes.querySelector('.result'); if (f) { e.preventDefault(); f.focus(); } }
-  });
-  sRes.addEventListener('keydown', (e) => {
-    const items = [...sRes.querySelectorAll('.result')], i = items.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown' && i < items.length - 1) { e.preventDefault(); items[i + 1].focus(); }
-    if (e.key === 'ArrowUp') { e.preventDefault(); (i > 0 ? items[i - 1] : sIn).focus(); }
-    if (e.key === 'Escape') closeSearch();
-  });
-  addEventListener('keydown', (e) => {
-    const typing = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
-    if (!typing && (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'))) { e.preventDefault(); openSearch(); }
-  });
-
   // --- assistant
   const chat = $('chat'), log = $('chat-log'), form = $('chat-form'), input = $('chat-input'), chips = $('chat-chips');
   const PRESETS = ["What's open right now?", 'Wifi not working', 'Where to eat in Jamshedpur?', 'Where can I get printouts?'];
@@ -427,11 +366,9 @@ export function setupPlaces(data, { goTo }, food = {}, people = {}) {
     log.append(m);
     log.scrollTop = log.scrollHeight;
   }
-  // every question goes to the "Questions" tab of the feedback sheet, marked if it could not be answered
+  // every question is saved (just the question) in Supabase, marked if it could not be answered
   function logQuestion(q, a, source) {
-    if (!data.feedbackUrl) return;
-    const answered = a.items.length > 0;
-    fetch(data.feedbackUrl, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ kind: 'question', question: q.slice(0, 500), answered: answered ? 'Yes' : 'No', source }) }).catch(() => {});
+    rest('questions', { method: 'POST', prefer: 'return=minimal', body: { question: q.slice(0, 500), answered: a.items.length > 0, source: source === 'preset' ? 'preset' : 'typed' } }).catch(() => {});
   }
   function reply(q, source = 'typed') {
     say('me', q);
@@ -447,7 +384,7 @@ export function setupPlaces(data, { goTo }, food = {}, people = {}) {
           const c = it.contact, li = el('li');
           li.append(el('b', null, c.name), el('span', null, (c.name === c.role ? '' : ' \u00b7 ' + c.role) + (c.place ? ` (${c.place})` : '')));
           for (const ph of c.phones) li.append(' ', phoneLink(ph, ''));
-          if (!c.phones.length) li.append(el('span', 'outro', ' (number in the campus version)'));
+          if (!c.phones.length) li.append(el('span', 'outro', ' (log in for the number)'));
           if (c.email) { const m = el('a', 'maplink', c.email); m.href = 'mailto:' + c.email; li.append(' ', m); }
           ul.append(li);
           continue;
@@ -459,6 +396,7 @@ export function setupPlaces(data, { goTo }, food = {}, people = {}) {
         li.append(go);
         if (it.line) li.append(el('span', null, ' ' + it.line));
         if (it.phone) { li.append(' '); li.append(phoneLink(it.phone, it.phoneLabel)); }
+        if (it.phone && it.place && it.phone === it.place.phone) for (const m of it.place.morePhones || []) { li.append(' '); li.append(phoneLink(m.phone, m.phoneLabel)); }   // a second number for the same place
         if (it.link) { const m = el('a', 'maplink', 'Maps \u2197'); m.href = it.link; m.target = '_blank'; m.rel = 'noopener'; li.append(' ', m); }
         ul.append(li);
       }
@@ -477,40 +415,124 @@ export function setupPlaces(data, { goTo }, food = {}, people = {}) {
   }
   $('chat-btn').addEventListener('click', openChat);
 
-  // --- campus version: the code unlocks names and numbers, served by the sheet script
-  const API = data.feedbackUrl;
-  function applyCampus(d) {
-    CAMPUS = true;
-    for (const p of PLACES) { const ph = d.placePhones && d.placePhones[p.name]; if (ph) { p.phone = ph.phone; p.phoneLabel = ph.phoneLabel; } }
-    setContacts(d.contacts || []);
-    $('unlock-open').textContent = 'Campus version: numbers unlocked';
-  }
-  async function unlock(code, quiet) {
-    try {
-      const r = await fetch(`${API}?action=campus&code=${encodeURIComponent(code)}`).then((x) => x.json());
-      if (!r.ok) throw new Error('code');
-      applyCampus(r.data);
-      try { localStorage.setItem('xlri-campus-code', code); } catch {}
-      return true;
-    } catch (err) {
-      if (quiet && err.message === 'code') try { localStorage.removeItem('xlri-campus-code'); } catch {}
-      return false;
+  // live place results while typing: what the old search box did, now inside Ask Me Anything
+  const sug = $('chat-suggest');
+  const narrow = () => matchMedia('(max-width: 760px)').matches;
+  function resultButton(p, q) {
+    const b = el('button', 'result');
+    b.type = 'button'; b.setAttribute('role', 'option');
+    const top = el('div', 'r-top');
+    top.append(el('span', 'r-name', p.name));
+    const st = p.kind === 'restaurant' ? (p.rating ? el('span', 'pill rating', `\u2605 ${p.rating}`) : null) : statusPill(status(p));
+    if (st) top.append(st);
+    b.append(top);
+    const qn = norm(q);
+    if (p.kind === 'restaurant') {
+      const m = matchDishes(p, qn, queryTokens(qn));
+      b.append(el('div', 'r-sub', `${m.length ? m.slice(0, 2).map((d) => d.d).join(', ') + ' \u00b7 ' : ''}${p.area}`));
+    } else {
+      const tag = (p.tags || []).find((t) => norm(t).includes(stem(qn)) || qn.includes(norm(t)));
+      b.append(el('div', 'r-sub', tag && norm(p.name).indexOf(qn) < 0 ? `${tag} · ${p.desc}` : p.desc || ''));
     }
+    b.addEventListener('click', () => {
+      input.value = ''; drawSuggest();
+      if (narrow()) { chat.hidden = true; $('chat-btn').hidden = false; }   // the panel covers the map on phones
+      goTo(p.name);
+    });
+    return b;
   }
-  try { const saved = localStorage.getItem('xlri-campus-code'); if (saved && API) unlock(saved, true); } catch {}
-  $('unlock-open').addEventListener('click', () => { if (!CAMPUS) { $('unlock').hidden = !$('unlock').hidden; if (!$('unlock').hidden) $('unlock-code').focus(); } });
+  function drawSuggest() {
+    const q = input.value.trim();
+    sug.replaceChildren();
+    const hits = q.length > 1 ? search(q, 5) : [];
+    sug.hidden = !hits.length;
+    chips.hidden = !!q;
+    if (!hits.length) return;
+    sug.append(el('div', 'hint', 'Places · tap to fly there, or press Enter to ask'));
+    for (const p of hits) sug.append(resultButton(p, q));
+  }
+  function openSearch(prefill) {
+    openChat();
+    if (typeof prefill === 'string') { input.value = prefill; drawSuggest(); input.select(); }
+  }
+  input.addEventListener('input', drawSuggest);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { const f = sug.querySelector('.result'); if (f) { e.preventDefault(); f.focus(); } }
+    if (e.key === 'Escape' && input.value) { e.stopPropagation(); input.value = ''; drawSuggest(); }
+  });
+  sug.addEventListener('keydown', (e) => {
+    const items = [...sug.querySelectorAll('.result')], i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' && i < items.length - 1) { e.preventDefault(); items[i + 1].focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); (i > 0 ? items[i - 1] : input).focus(); }
+  });
+  form.addEventListener('submit', () => { sug.hidden = true; sug.replaceChildren(); chips.hidden = false; });
+  addEventListener('keydown', (e) => {
+    const typing = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
+    if (!typing && (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'))) { e.preventDefault(); openSearch(); }
+  });
+
+  // --- logins: admin-made accounts in Supabase. Only they can read the numbers (row-level security).
+  function applyCampus(d, name) {
+    CAMPUS = true;
+    for (const p of PLACES) { const ph = d.placePhones && d.placePhones[p.name]; if (ph) { p.phone = ph.phone; p.phoneLabel = ph.phoneLabel; p.morePhones = ph.more || []; } }
+    setContacts(d.contacts || []);
+    $('unlock-open').textContent = `Logged in as ${name}`;
+    const ini = name.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
+    $('acct-btn').classList.add('in'); $('acct-btn').title = `Logged in as ${name}`;
+    $('acct-label').textContent = ini; $('acct-name').textContent = name;
+    $('acct-out').hidden = true; $('acct-in').hidden = false;
+  }
+  async function loadNumbers() {
+    const sb = await supa();
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) return false;
+    const { data: row, error } = await sb.from('campus_private').select('data').eq('id', 1).maybeSingle();
+    if (error || !row) return false;
+    const u = s.session.user;
+    applyCampus(row.data, u.user_metadata?.name || u.email.split('@')[0]);
+    return true;
+  }
+  async function login(user, pw) {
+    try {
+      const sb = await supa();
+      const { error } = await sb.auth.signInWithPassword({ email: toEmail(user), password: pw });
+      if (error) return false;
+      if (await loadNumbers()) return true;
+      await sb.auth.signOut();   // signed in but not allowed to see numbers
+      return false;
+    } catch { return false; }
+  }
+  if (hasSession()) loadNumbers().catch(() => {});
+  try { localStorage.removeItem('xlri-campus-code'); localStorage.removeItem('xlri-login'); } catch {}   // old unlock methods
+  // account panel under the top-right Log in button
+  const acct = $('acct');
+  function openAcct() {
+    acct.hidden = false; $('acct-btn').setAttribute('aria-expanded', 'true');
+    if (!CAMPUS) setTimeout(() => $('unlock-user').focus(), 0);
+  }
+  function closeAcct() { acct.hidden = true; $('acct-btn').setAttribute('aria-expanded', 'false'); }
+  $('acct-btn').addEventListener('click', (e) => { e.stopPropagation(); acct.hidden ? openAcct() : closeAcct(); });
+  window.addEventListener('xlri-login', () => { if (!CAMPUS) openAcct(); });
+  $('unlock-open').addEventListener('click', (e) => { e.stopPropagation(); openAcct(); });
+  document.addEventListener('pointerdown', (e) => { if (!acct.hidden && !acct.contains(e.target) && !$('acct-btn').contains(e.target)) closeAcct(); });
+  acct.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeAcct(); $('acct-btn').focus(); } });
+  $('acct-logout').addEventListener('click', () => supa().then((sb) => sb.auth.signOut()).finally(() => location.reload()));
   $('unlock').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const msg = $('unlock-msg');
+    const msg = $('unlock-msg'), user = $('unlock-user').value.trim(), pw = $('unlock-code').value.trim();
+    if (!user || !pw) { msg.textContent = 'Enter your username and password.'; return; }
     msg.textContent = 'Checking...';
-    if (await unlock($('unlock-code').value.trim())) { $('unlock').hidden = true; say('bot', 'Unlocked! Phone numbers now show on cards and in my answers.'); }
-    else msg.textContent = "That code didn't work. Ask a friend on campus for it.";
+    if (await login(user, pw)) { msg.textContent = ''; $('unlock-code').value = ''; if (!$('chat').hidden) say('bot', 'Logged in! Phone numbers now show on cards and in my answers.'); }
+    else msg.textContent = "That username and password didn't match. Check with the admin who gave you the login.";
   });
 
   // --- live Open/Closed taps from the stores, refreshed every 3 minutes
   async function refreshLive() {
-    if (!API) return;
-    try { const r = await fetch(`${API}?action=status`).then((x) => x.json()); if (r.ok) { for (const k of Object.keys(LIVE)) delete LIVE[k]; Object.assign(LIVE, r.status); } } catch {}
+    try {
+      const rows = await rest('store_status?select=name,is_open,updated_at');
+      for (const k of Object.keys(LIVE)) delete LIVE[k];
+      for (const r of rows) LIVE[r.name] = { open: r.is_open, at: Date.parse(r.updated_at) };
+    } catch {}
   }
   refreshLive();
   setInterval(refreshLive, 180000);
@@ -525,12 +547,9 @@ export function setupPlaces(data, { goTo }, food = {}, people = {}) {
     const msg = fb.message.value.trim();
     if (!msg) { fb.message.focus(); return; }
     if (fb.website.value) { showFb(false); return; }            // filled only by bots
-    if (!data.feedbackUrl) { fbStatus.textContent = "Feedback isn't connected yet. Please try again later."; fbStatus.className = 'fb-status err'; return; }
     fbSend.disabled = true; fbStatus.textContent = 'Sending…'; fbStatus.className = 'fb-status';
     try {
-      const body = new URLSearchParams({ type: fb.type.value, message: msg, name: fb.name.value.trim(), contact: fb.contact.value.trim(), where: ($('where-name') || {}).textContent || '' });
-      // Apps Script does not send CORS headers, so the reply cannot be read; a network failure still throws
-      await fetch(data.feedbackUrl, { method: 'POST', mode: 'no-cors', body });
+      await rest('feedback', { method: 'POST', prefer: 'return=minimal', body: { kind: fb.type.value.slice(0, 60), message: msg.slice(0, 3000), name: fb.name.value.trim().slice(0, 120) || null, contact: fb.contact.value.trim().slice(0, 200) || null, map_view: location.hash.slice(0, 300) || null } });
       fb.reset();
       fbStatus.textContent = 'Thank you! Your feedback was sent.'; fbStatus.className = 'fb-status ok';
       setTimeout(() => { if (!fb.hidden) showFb(false); }, 2200);

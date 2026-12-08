@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>XLRI Jamshedpur in 3D</title>
 <meta name="description" content="Fly around the XLRI Jamshedpur campus and its neighbourhood in 3D: 33,000 buildings raised from open map data over satellite imagery.">
 <meta name="theme-color" content="#0b1016">
@@ -48,33 +48,41 @@
 </div>
 
 <nav class="panel" id="tools" aria-label="Map options">
-  <button id="search-btn" aria-expanded="false" aria-controls="search" aria-label="Search" title="Search ( / )"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-  <button id="t-about" aria-label="About this map" title="About"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor"/></svg></button>
+  <button id="acct-btn" aria-expanded="false" aria-controls="acct" title="Log in"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="8.2" r="3.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 20c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="acct-label">Log in</span></button>
 </nav>
+
+<section class="panel" id="acct" hidden aria-label="Account">
+  <div id="acct-out">
+    <strong>Log in</strong>
+    <p>See shop and contact phone numbers on cards and in Ask Me Anything.</p>
+    <form id="unlock">
+      <input id="unlock-user" placeholder="Username" autocomplete="username" autocapitalize="none" spellcheck="false" aria-label="Username">
+      <input id="unlock-code" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
+      <button type="submit">Log in</button>
+      <p id="unlock-msg" role="status">Logins are given out by the admin. There is no sign-up.</p>
+    </form>
+  </div>
+  <div id="acct-in" hidden>
+    <p>Logged in as <b id="acct-name"></b></p>
+    <p class="dim">Phone numbers are showing on cards and in Ask Me Anything.</p>
+    <button id="acct-logout" type="button">Log out</button>
+  </div>
+</section>
 
 <div class="panel" id="hint">Drag to move · scroll or pinch to zoom · right-drag or Ctrl-drag to turn · WASD to fly</div>
 
 <div class="panel" id="info" hidden role="status"></div>
 
-<div class="panel" id="search" hidden>
-  <input id="search-input" type="search" placeholder="Search places, dishes, restaurants…" autocomplete="off" spellcheck="false" aria-label="Search places">
-  <div id="search-results" role="listbox" aria-label="Results"></div>
-</div>
-
-<button class="panel" id="chat-btn" aria-controls="chat"><svg class="avatar" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#f6b48a"/><path d="M8 17c1-7 6-11 12-11s11 4 12 11c-3-3-7-4-12-4S11 14 8 17z" fill="#3a2a22"/><g class="eyes"><circle cx="15" cy="20" r="2" fill="#2b1d16"/><circle cx="25" cy="20" r="2" fill="#2b1d16"/></g><path d="M15 26c2.5 2.4 7.5 2.4 10 0" fill="none" stroke="#2b1d16" stroke-width="1.8" stroke-linecap="round"/><circle cx="11.5" cy="24" r="1.8" fill="#ef8f74" opacity=".6"/><circle cx="28.5" cy="24" r="1.8" fill="#ef8f74" opacity=".6"/></svg>Ask Me Anything</button>
+<button class="panel" id="chat-btn" aria-controls="chat"><span class="logo-badge" aria-hidden="true">XLRI<img src="img/xlri-logo.png" alt="" onerror="this.remove()"></span>Ask Me Anything</button>
 <section class="panel" id="chat" hidden aria-label="Campus assistant">
-  <header><svg class="avatar" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#f6b48a"/><path d="M8 17c1-7 6-11 12-11s11 4 12 11c-3-3-7-4-12-4S11 14 8 17z" fill="#3a2a22"/><g class="eyes"><circle cx="15" cy="20" r="2" fill="#2b1d16"/><circle cx="25" cy="20" r="2" fill="#2b1d16"/></g><path d="M15 26c2.5 2.4 7.5 2.4 10 0" fill="none" stroke="#2b1d16" stroke-width="1.8" stroke-linecap="round"/><circle cx="11.5" cy="24" r="1.8" fill="#ef8f74" opacity=".6"/><circle cx="28.5" cy="24" r="1.8" fill="#ef8f74" opacity=".6"/></svg><div><strong>Ask Me Anything</strong><span>Campus, food in town, timings and numbers</span></div><button id="chat-close" aria-label="Close assistant">×</button></header>
+  <header><span class="logo-badge big" aria-hidden="true">XLRI<img src="img/xlri-logo.png" alt="" onerror="this.remove()"></span><div><strong>Ask Me Anything</strong><span>Campus, food in town, timings and numbers</span></div><button id="chat-close" aria-label="Close assistant">×</button></header>
   <div id="chat-main">
     <div id="chat-log" aria-live="polite"></div>
+    <div id="chat-suggest" role="listbox" aria-label="Matching places" hidden></div>
     <div id="chat-chips"></div>
-    <form id="chat-form"><input id="chat-input" placeholder="Ask about campus or food in town…" autocomplete="off" aria-label="Your question"><button type="submit">Send</button></form>
+    <form id="chat-form"><input id="chat-input" placeholder="Search a place or ask anything…" autocomplete="off" aria-label="Your question"><button type="submit">Send</button></form>
     <button id="fb-open" type="button">Want to improve this map? Tell us how</button>
-    <button id="unlock-open" type="button">On campus? Unlock phone numbers</button>
-    <form id="unlock" hidden>
-      <input id="unlock-code" placeholder="Campus code" autocomplete="off" autocapitalize="characters" aria-label="Campus code">
-      <button type="submit">Unlock</button>
-      <p id="unlock-msg" role="status"></p>
-    </form>
+    <button id="unlock-open" type="button">Log in to see phone numbers</button>
   </div>
   <form id="fb" hidden>
     <h3>Want to improve this map?</h3>
@@ -101,12 +109,12 @@
   </form>
 </section>
 
-<div class="panel" id="where">
-  <strong id="where-name">XLRI campus</strong>
-  <span id="where-coords">22.8155° N 86.1902° E</span>
-</div>
-
 <div id="fab">
+  <div class="panel menu" id="menu-main" hidden role="menu" aria-label="Menu">
+    <button role="menuitem" id="m-places"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 21V5l8-3v19M12 21V9l8 3v9M2 21h20M7 8h2M7 12h2M7 16h2M15 14h2M15 17h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Go to a place</span></button>
+    <button role="menuitem" id="m-time"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span>Time of day</span></button>
+    <button role="menuitem" id="m-about"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor"/></svg><span>About this map</span></button>
+  </div>
   <div class="panel menu" id="menu-places" hidden role="menu" aria-label="Fly to"><div id="places"></div></div>
   <div class="panel menu" id="menu-time" hidden role="menu" aria-label="Time of day">
     <div id="presets">
@@ -121,8 +129,7 @@
     </div>
   </div>
   <button class="panel fab-btn" id="btn-here" aria-label="You are here" title="You are here"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
-  <button class="panel fab-btn" id="btn-places" aria-expanded="false" aria-controls="menu-places" aria-label="Go to a place"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 21V5l8-3v19M12 21V9l8 3v9M2 21h20M7 8h2M7 12h2M7 16h2M15 14h2M15 17h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-  <button class="panel fab-btn" id="btn-time" aria-expanded="false" aria-controls="menu-time" aria-label="Time of day"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+  <button class="panel fab-btn" id="btn-menu" aria-expanded="false" aria-controls="menu-main" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 </div>
 
 <dialog id="about">

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Campus Map Admin · XLRI</title>
+<meta name="theme-color" content="#0b1016">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #0b1016; --card: #141b24; --line: rgba(255,255,255,.1); --text: #eef2f6; --dim: #9aa8b6; --accent: #f08a4b; --bad: #f2a19a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--ink); color: var(--text); font: 15px/1.45 Inter, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 18px; }
+  h1 { font: 600 30px/1.1 "Cormorant Garamond", Georgia, serif; margin: 6px 0 0; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  .kicker { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--dim); }
+  input, textarea { font: inherit; color: inherit; background: #0f151d; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; width: 100%; }
+  textarea { min-height: 130px; resize: vertical; font-family: ui-monospace, monospace; font-size: 13px; }
+  input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .btn { font: 600 15px Inter, sans-serif; border: 0; border-radius: 10px; padding: 11px 16px; cursor: pointer; background: var(--accent); color: #1a0d04; align-self: flex-start; }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .btn:disabled { opacity: .6; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .msg { margin: 0; min-height: 1.3em; color: var(--dim); font-size: 13px; }
+  .msg.err { color: var(--bad); }
+  .hint { color: var(--dim); font-size: 13px; margin: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--dim); font-weight: 500; font-size: 12px; }
+  td.pw { font-family: ui-monospace, monospace; }
+  td .act { background: none; border: 0; color: var(--dim); text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; padding: 2px 4px; }
+  td .act.del { color: var(--bad); }
+  .scroll { overflow-x: auto; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <div class="kicker">XLRI campus map · admin</div>
+    <h1>Campus map admin</h1>
+  </div>
+
+  <form class="box" id="gate">
+    <label>Admin email or username
+      <input id="auser" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    </label>
+    <label>Password
+      <input id="apw" type="password" autocomplete="current-password" required>
+    </label>
+    <button class="btn" type="submit">Log in</button>
+    <p class="msg" id="gate-msg" role="status"></p>
+  </form>
+
+  <section id="panel" hidden>
+    <div class="box">
+      <h2>Add logins</h2>
+      <p class="hint">One person per line: <b>username</b>, optionally followed by a comma and their name. Example: <code>pgdm25042, Riya Sen</code>. Each gets a random password, shown only once below, so copy it then. Usernames that already exist are skipped.</p>
+      <textarea id="lines" placeholder="pgdm25042, Riya Sen&#10;hrm25117, Arjun Das"></textarea>
+      <button class="btn" id="add">Create logins</button>
+      <p class="msg" id="add-msg" role="status"></p>
+      <div id="made" hidden>
+        <p class="hint">New logins. Copy them now and send each person their own:</p>
+        <textarea id="made-text" readonly></textarea>
+        <button class="btn ghost" id="copy">Copy all</button>
+      </div>
+    </div>
+
+    <div class="box" style="margin-top:18px">
+      <div class="row" style="justify-content:space-between">
+        <h2 id="count">Logins</h2>
+        <button class="btn ghost" id="refresh">Refresh</button>
+      </div>
+      <input id="find" placeholder="Search username or name" aria-label="Search logins">
+      <div class="scroll">
+        <table><thead><tr><th>Username</th><th>Name</th><th>Last login</th><th></th></tr></thead><tbody id="list"></tbody></table>
+      </div>
+      <p class="msg" id="list-msg" role="status"></p>
+    </div>
+    <div class="box" style="margin-top:18px">
+      <h2>Stores (Open/Closed page)</h2>
+      <p class="hint">Each store logs in on its QR page with its password. "New password" makes a random one; "Set" uses the one you type.</p>
+      <div class="scroll"><table><thead><tr><th>Store</th><th>Status</th><th></th></tr></thead><tbody id="stores"></tbody></table></div>
+      <p class="msg" id="store-msg" role="status"></p>
+    </div>
+
+    <div class="box" style="margin-top:18px">
+      <div class="row" style="justify-content:space-between"><h2>Feedback</h2><button class="btn ghost" id="more-fb">Load</button></div>
+      <div class="scroll"><table><thead><tr><th>When</th><th>Type</th><th>Message</th><th>From</th></tr></thead><tbody id="fb-list"></tbody></table></div>
+    </div>
+
+    <div class="box" style="margin-top:18px">
+      <div class="row" style="justify-content:space-between"><h2>Ask Me Anything questions</h2><button class="btn ghost" id="more-q">Load</button></div>
+      <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="q-unans" style="width:auto"> Only ones it couldn't answer</label>
+      <div class="scroll"><table><thead><tr><th>When</th><th>Question</th><th>Answered?</th></tr></thead><tbody id="q-list"></tbody></table></div>
+    </div>
+    <button class="btn ghost" id="out" style="margin-top:18px">Log out</button>
+  </section>
+</main>
+<script type="module">
+  import { supa, toEmail } from './supa.js';
+  const $ = (id) => document.getElementById(id);
+  let USERS = [], sb = null;
+  async function call(body) {
+    const { data, error } = await sb.functions.invoke('admin-users', { body });
+    if (error) { let e = 'network'; try { e = (await error.context.json()).error; } catch {} throw new Error(e); }
+    return data;
+  }
+  const when = (t) => (t ? new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'never');
+
+  function draw() {
+    const f = $('find').value.trim().toLowerCase();
+    const rows = USERS.filter((u) => !f || u.user.includes(f) || u.name.toLowerCase().includes(f));
+    $('count').textContent = `Logins (${USERS.filter((u) => !u.admin).length})`;
+    const body = $('list'); body.textContent = '';
+    for (const u of rows.slice(0, 300)) {
+      const tr = document.createElement('tr');
+      for (const v of [u.user + (u.admin ? ' (admin)' : ''), u.name, when(u.lastSignIn)]) { const td = document.createElement('td'); td.textContent = v; tr.append(td); }
+      const td = document.createElement('td');
+      if (!u.admin) {
+        const reset = document.createElement('button'); reset.className = 'act'; reset.textContent = 'New password';
+        reset.onclick = async () => { try { const r = await call({ action: 'reset', id: u.id }); $('list-msg').textContent = `${u.user}: new password ${r.pw}`; } catch { $('list-msg').textContent = 'Could not reset.'; } };
+        const del = document.createElement('button'); del.className = 'act del'; del.textContent = 'Remove';
+        del.onclick = async () => { if (!confirm(`Remove ${u.user}? They will no longer see phone numbers.`)) return; try { await call({ action: 'remove', id: u.id }); USERS = USERS.filter((x) => x !== u); draw(); } catch { $('list-msg').textContent = 'Could not remove.'; } };
+        td.append(reset, del);
+      }
+      tr.append(td); body.append(tr);
+    }
+    if (rows.length > 300) $('list-msg').textContent = `Showing 300 of ${rows.length}. Search to narrow down.`;
+  }
+  async function load() {
+    $('list-msg').textContent = 'Loading…';
+    const r = await call({ action: 'list' });
+    USERS = r.users.sort((a, b) => String(b.created).localeCompare(String(a.created)));
+    $('list-msg').textContent = ''; draw();
+  }
+  async function enter(quiet) {
+    try { await load(); } catch (err) {
+      if (!quiet) { $('gate-msg').className = 'msg err'; $('gate-msg').textContent = err.message === 'admin' ? 'This account is not an admin.' : 'Could not reach the server. Try again.'; }
+      await sb.auth.signOut(); return;
+    }
+    $('gate').hidden = true; $('panel').hidden = false;
+    loadStores().catch(() => {}); loadFeedback(); loadQuestions();
+  }
+
+  $('gate').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('gate-msg').className = 'msg'; $('gate-msg').textContent = 'Checking…';
+    const { error } = await sb.auth.signInWithPassword({ email: toEmail($('auser').value), password: $('apw').value });
+    if (error) { $('gate-msg').className = 'msg err'; $('gate-msg').textContent = 'Wrong email/username or password.'; return; }
+    enter(false);
+  });
+  $('find').addEventListener('input', draw);
+  $('refresh').addEventListener('click', () => load().catch(() => ($('list-msg').textContent = 'Could not load.')));
+  $('out').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+  $('copy').addEventListener('click', () => { $('made-text').select(); navigator.clipboard.writeText($('made-text').value).then(() => ($('add-msg').textContent = 'Copied.')); });
+  $('add').addEventListener('click', async () => {
+    const lines = $('lines').value.trim();
+    if (!lines) return;
+    $('add').disabled = true; $('add-msg').className = 'msg'; $('add-msg').textContent = 'Creating… (large lists take a while)';
+    try {
+      const r = await call({ action: 'add', lines });
+      $('add-msg').textContent = `Created ${r.created.length}.` + (r.skipped.length ? ` Skipped ${r.skipped.length} that already exist.` : '') + (r.failed.length ? ` Failed: ${r.failed.slice(0, 5).join('; ')}` : '');
+      $('made').hidden = !r.created.length;
+      $('made-text').value = r.created.map((u) => `${u.user}  ${u.pw}`).join('\n');
+      $('lines').value = '';
+      await load();
+    } catch (err) { $('add-msg').className = 'msg err'; $('add-msg').textContent = 'Could not create logins: ' + err.message; }
+    $('add').disabled = false;
+  });
+
+  const td = (v) => { const c = document.createElement('td'); c.textContent = v ?? ''; return c; };
+  const stamp = (t) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  async function loadStores() {
+    const r = await call({ action: 'stores' });
+    const body = $('stores'); body.textContent = '';
+    for (const st of r.stores) {
+      const tr = document.createElement('tr');
+      tr.append(td(st.name), td(st.updated_at ? `${st.is_open ? 'Open' : 'Closed'} · ${stamp(st.updated_at)}` : st.has_password ? 'not tapped yet' : 'no password'));
+      const c = document.createElement('td');
+      const gen = document.createElement('button'); gen.className = 'act'; gen.textContent = 'New password';
+      const set = document.createElement('button'); set.className = 'act'; set.textContent = 'Set';
+      const go = async (password) => { try { const x = await call({ action: 'store-password', store: st.name, password }); $('store-msg').textContent = `${st.name}: password is now ${x.pw}`; } catch { $('store-msg').textContent = 'Could not change it.'; } };
+      gen.onclick = () => go();
+      set.onclick = () => { const v = prompt(`New password for ${st.name} (4+ characters):`); if (v && v.trim().length >= 4) go(v.trim()); };
+      c.append(gen, set); tr.append(c); body.append(tr);
+    }
+  }
+  async function loadFeedback() {
+    const { data, error } = await sb.from('feedback').select('*').order('created_at', { ascending: false }).limit(200);
+    const body = $('fb-list'); body.textContent = '';
+    if (error) return;
+    for (const f of data) { const tr = document.createElement('tr'); tr.append(td(stamp(f.created_at)), td(f.kind), td(f.message), td([f.name, f.contact].filter(Boolean).join(' · '))); body.append(tr); }
+    if (!data.length) { const tr = document.createElement('tr'); tr.append(td('Nothing yet.')); body.append(tr); }
+  }
+  async function loadQuestions() {
+    let q = sb.from('questions').select('*').order('created_at', { ascending: false }).limit(300);
+    if ($('q-unans').checked) q = q.eq('answered', false);
+    const { data, error } = await q;
+    const body = $('q-list'); body.textContent = '';
+    if (error) return;
+    for (const x of data) { const tr = document.createElement('tr'); tr.append(td(stamp(x.created_at)), td(x.question), td(x.answered ? 'Yes' : 'No')); if (!x.answered) tr.style.color = '#f2a19a'; body.append(tr); }
+    if (!data.length) { const tr = document.createElement('tr'); tr.append(td('Nothing yet.')); body.append(tr); }
+  }
+  $('more-fb').addEventListener('click', loadFeedback);
+  $('more-q').addEventListener('click', loadQuestions);
+  $('q-unans').addEventListener('change', loadQuestions);
+
+  sb = await supa();
+  const { data } = await sb.auth.getSession();
+  if (data.session) enter(true);
+</script>
+</body>
+</html>

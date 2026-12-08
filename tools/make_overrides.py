@@ -64,7 +64,7 @@ LABELS=[ # (crop, x, y) or ('ll', lat, lon); name; label height m; description
 ]
 GATES=[ # snapped onto the nearest road when baking
  ('ll',22.8128,86.1906,'Main Gate','Main entrance to campus, with the security check.'),
- ('ll',22.81913,86.19071,'Exit Gate','Campus exit onto Marine Drive.'),
+ ('ll',22.81913,86.19071,'Marine Drive Side Gate','Side gate onto Marine Drive.'),
 ]
 RENAME={'Aziz Juice Store':'Aziz Juice Center','TATA Auditorium':'Tata Auditorium','Security Check':None}
 DESC={'Tata Auditorium':'Home of placements: the placement process runs from here.',
