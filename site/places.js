@@ -415,57 +415,11 @@ export function setupPlaces(data, { goTo }, food = {}, people = {}) {
   }
   $('chat-btn').addEventListener('click', openChat);
 
-  // live place results while typing: what the old search box did, now inside Ask Me Anything
-  const sug = $('chat-suggest');
-  const narrow = () => matchMedia('(max-width: 760px)').matches;
-  function resultButton(p, q) {
-    const b = el('button', 'result');
-    b.type = 'button'; b.setAttribute('role', 'option');
-    const top = el('div', 'r-top');
-    top.append(el('span', 'r-name', p.name));
-    const st = p.kind === 'restaurant' ? (p.rating ? el('span', 'pill rating', `\u2605 ${p.rating}`) : null) : statusPill(status(p));
-    if (st) top.append(st);
-    b.append(top);
-    const qn = norm(q);
-    if (p.kind === 'restaurant') {
-      const m = matchDishes(p, qn, queryTokens(qn));
-      b.append(el('div', 'r-sub', `${m.length ? m.slice(0, 2).map((d) => d.d).join(', ') + ' \u00b7 ' : ''}${p.area}`));
-    } else {
-      const tag = (p.tags || []).find((t) => norm(t).includes(stem(qn)) || qn.includes(norm(t)));
-      b.append(el('div', 'r-sub', tag && norm(p.name).indexOf(qn) < 0 ? `${tag} · ${p.desc}` : p.desc || ''));
-    }
-    b.addEventListener('click', () => {
-      input.value = ''; drawSuggest();
-      if (narrow()) { chat.hidden = true; $('chat-btn').hidden = false; }   // the panel covers the map on phones
-      goTo(p.name);
-    });
-    return b;
-  }
-  function drawSuggest() {
-    const q = input.value.trim();
-    sug.replaceChildren();
-    const hits = q.length > 1 ? search(q, 5) : [];
-    sug.hidden = !hits.length;
-    chips.hidden = !!q;
-    if (!hits.length) return;
-    sug.append(el('div', 'hint', 'Places · tap to fly there, or press Enter to ask'));
-    for (const p of hits) sug.append(resultButton(p, q));
-  }
+  // card tags (e.g. "momos") ask the assistant about that word
   function openSearch(prefill) {
     openChat();
-    if (typeof prefill === 'string') { input.value = prefill; drawSuggest(); input.select(); }
+    if (typeof prefill === 'string' && prefill) reply(prefill);
   }
-  input.addEventListener('input', drawSuggest);
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown') { const f = sug.querySelector('.result'); if (f) { e.preventDefault(); f.focus(); } }
-    if (e.key === 'Escape' && input.value) { e.stopPropagation(); input.value = ''; drawSuggest(); }
-  });
-  sug.addEventListener('keydown', (e) => {
-    const items = [...sug.querySelectorAll('.result')], i = items.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown' && i < items.length - 1) { e.preventDefault(); items[i + 1].focus(); }
-    if (e.key === 'ArrowUp') { e.preventDefault(); (i > 0 ? items[i - 1] : input).focus(); }
-  });
-  form.addEventListener('submit', () => { sug.hidden = true; sug.replaceChildren(); chips.hidden = false; });
   addEventListener('keydown', (e) => {
     const typing = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
     if (!typing && (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'))) { e.preventDefault(); openSearch(); }

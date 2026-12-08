@@ -349,9 +349,5 @@ html, body { touch-action: none; overscroll-behavior: none; }
 #menu-main button { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; border-radius: 9px; padding: 10px 12px; cursor: pointer; font-size: 14px; text-align: left; color: var(--text); }
 #menu-main button:hover, #menu-main button:focus-visible { background: rgba(255, 255, 255, 0.08); color: #ffd9c0; }
 #menu-main svg { flex: none; opacity: 0.85; }
-/* place results inside Ask Me Anything */
-#chat-suggest { max-height: min(40vh, 260px); overflow-y: auto; padding: 0 8px 8px; border-top: 1px solid var(--line); }
-#chat-suggest[hidden], #chat-chips[hidden] { display: none; }
-#chat-suggest .hint { color: var(--dim); font-size: 11.5px; padding: 8px 4px 4px; }
 /* phones: just the person icon top right */
 @media (max-width: 760px) { #tools #acct-btn:not(.in) { width: 40px; padding: 0; } #tools #acct-btn:not(.in) #acct-label { display: none; } }
