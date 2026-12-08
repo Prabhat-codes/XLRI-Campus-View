@@ -38,7 +38,7 @@ The assistant runs entirely in the browser (`site/places.js`): it matches questi
 
 Everything that used to live in the Google Sheet is in the Supabase project **xlri-campus-view-admin**:
 logins, the phone numbers only logged-in people see, feedback, Ask Me Anything questions, and the stores'
-Open/Closed taps. Admin page: `/admin.html`. Database setup: `supabase/`. The admin password, API key and store
+Open/Closed taps. Admin page: `/admin`. Database setup: `supabase/`. The admin password, API key and store
 passwords are in `tools/private/` (git-ignored, this computer only).
 
 ### Create logins from a script (API)
