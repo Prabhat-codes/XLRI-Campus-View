@@ -56,7 +56,7 @@ function step(msg) {
   if (msg) $('loader-msg').textContent = msg;
 }
 // bump DATA_VERSION whenever site/data changes, so browsers never mix new code with old cached data
-const DATA_VERSION = '10';
+const DATA_VERSION = '11';
 const D = (f) => `data/${f}?v=${DATA_VERSION}`;
 const texLoader = new THREE.TextureLoader();
 const loadTex = (url) => new Promise((res, rej) => texLoader.load(url, res, undefined, rej));
@@ -133,7 +133,7 @@ const nightMats = [];   // materials that only show after dark
 let trees = null, treeCount = 0;
 
 async function boot() {
-  const [m, bBuf, tBuf, ground, campusTex, placesData, foodData, contactsData] = await Promise.all([
+  const [m, bBuf, tBuf, ground, campusTex, placesData, foodData, contactsData, terBuf] = await Promise.all([
     fetch(D('meta.json')).then((r) => r.json()).then((v) => (step('Laying out streets'), v)),
     fetch(D('buildings.bin')).then((r) => r.arrayBuffer()).then((v) => (step('Reading building footprints'), v)),
     fetch(D('trees.bin')).then((r) => r.arrayBuffer()).then((v) => (step('Counting trees'), v)),
@@ -142,8 +142,11 @@ async function boot() {
     fetch(D('places.json')).then((r) => (r.ok ? r.json() : { places: [] })).catch(() => ({ places: [] })),
     fetch(D('restaurants.json')).then((r) => (r.ok ? r.json() : { restaurants: [] })).catch(() => ({ restaurants: [] })),
     fetch(D('contacts.json')).then((r) => (r.ok ? r.json() : { contacts: [] })).catch(() => ({ contacts: [] })),
+    fetch(D('terrain.bin')).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null),
   ]);
   meta = m;
+  setTerrain(terBuf);
+  if (TER) meta.roads = meta.roads.map((r) => densify(r));   // long straight road pieces would cut through a hill
   // hand fixes on top of the baked data:
   // the open ground north of Admin/LC1 (west of the Teachers' Residence) is not campus, so the outline
   // runs along the road above LC1 and the ground's east edge instead of cutting across it
@@ -193,6 +196,7 @@ async function boot() {
   buildRoadGlow();
   buildLabels();
   buildPlaces();
+  raiseOntoTerrain();
   step('Raising buildings from their footprints');
   applyQuality();
   resize();
@@ -207,6 +211,58 @@ async function boot() {
   setTimeout(() => $('hint').classList.add('gone'), 9000);
 }
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
+
+// ---------------------------------------------------------------- terrain
+// Ground heights (AWS Terrain Tiles / SRTM, smoothed, 20 m cells) from tools/fetch_terrain.py, in metres above
+// the scene origin. The ground mesh is shaped by them and everything else is lifted onto it in raiseOntoTerrain().
+// Try ?relief=2 to exaggerate the slopes, ?relief=0 for the old flat map.
+let TER = null;
+const RELIEF = (() => { const v = parseFloat(new URLSearchParams(location.search).get('relief')); return Number.isFinite(v) ? v : 1; })();
+function setTerrain(buf) {
+  if (!buf || !RELIEF) return;
+  const h = new Float32Array(buf, 0, 6), [x0, y0, step, nx, ny] = h;
+  TER = { x0, y0, step, nx, ny, d: new Int16Array(buf, 24, nx * ny) };
+}
+// height at map point (x east, y north)
+function H(x, y) {
+  if (!TER) return 0;
+  const { x0, y0, step, nx, ny, d } = TER;
+  const fx = clamp((x - x0) / step, 0, nx - 1.001), fy = clamp((y - y0) / step, 0, ny - 1.001);
+  const i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, k = j * nx + i;
+  return ((d[k] * (1 - u) + d[k + 1] * u) * (1 - v) + (d[k + nx] * (1 - u) + d[k + nx + 1] * u) * v) * 0.1 * RELIEF;
+}
+// add points so no piece of a polyline is longer than `max` metres: [width, x, y, x, y, ...]
+function densify(r, max = 12) {
+  const out = [r[0], r[1], r[2]];
+  for (let i = 3; i < r.length; i += 2) {
+    const ax = out[out.length - 2], ay = out[out.length - 1], bx = r[i], by = r[i + 1], n = Math.ceil(Math.hypot(bx - ax, by - ay) / max);
+    for (let k = 1; k <= n; k++) out.push(ax + (bx - ax) * k / n, ay + (by - ay) * k / n);
+  }
+  return out;
+}
+// lift everything standing on the flat map onto the terrain: merged meshes vertex by vertex,
+// instanced trees one by one, placed objects (gates) by their position
+function raiseOntoTerrain() {
+  if (!TER) return;
+  const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  for (const o of scene.children) {
+    if (o.userData.noTerrain || o.isLight || o === sky || o === stars || !(o.isMesh || o.isPoints || o.isLine || o.isGroup)) continue;
+    if (o.isInstancedMesh) {
+      for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); m.decompose(p, q, s); p.y += H(p.x, -p.z); o.setMatrixAt(i, m.compose(p, q, s)); }
+      o.instanceMatrix.needsUpdate = true;
+      o.computeBoundingSphere?.();
+    } else if ((o.isMesh || o.isPoints || o.isLine) && !o.position.x && !o.position.z && o.quaternion.w === 1 && !o.children.length) {   // baked in map coordinates
+      const a = o.geometry.attributes.position;
+      if (o.geometry.userData.raised) continue;
+      o.geometry.userData.raised = true;
+      for (let i = 0; i < a.count; i++) a.setY(i, a.getY(i) + H(a.getX(i), -a.getZ(i)));
+      a.needsUpdate = true;
+      o.geometry.computeBoundingSphere(); o.geometry.computeBoundingBox();
+    } else {
+      o.position.y += H(o.position.x, -o.position.z);
+    }
+  }
+}
 
 // ---------------------------------------------------------------- ground
 function buildGround(tex, hi) {
@@ -232,15 +288,28 @@ function buildGround(tex, hi) {
         float eIn = min(min(vMapUv.x, 1.0 - vMapUv.x), min(vMapUv.y, 1.0 - vMapUv.y));
         diffuseColor.rgb = mix(uEdge, diffuseColor.rgb * 1.12, smoothstep(0.0, 0.045, eIn));`);
   };
-  const g = new THREE.PlaneGeometry(x1 - x0, y1 - y0).rotateX(-Math.PI / 2);
+  const seg = TER ? Math.round(Math.max(x1 - x0, y1 - y0) / 20) : 1;
+  const g = new THREE.PlaneGeometry(x1 - x0, y1 - y0, seg, seg).rotateX(-Math.PI / 2);
+  let edgeH = 0;
+  if (TER) {
+    const a = g.attributes.position, cx = (x0 + x1) / 2, cz = -(y0 + y1) / 2;
+    for (let i = 0; i < a.count; i++) {
+      const h = H(a.getX(i) + cx, -(a.getZ(i) + cz));
+      a.setY(i, h);
+      edgeH = Math.min(edgeH, h);   // the plane beyond the map sits under the lowest ground, never over a valley
+    }
+    g.computeVertexNormals();
+  }
   const mesh = new THREE.Mesh(g, mat);
+  mesh.userData.noTerrain = true;
   mesh.position.set((x0 + x1) / 2, 0, -(y0 + y1) / 2);
   mesh.receiveShadow = true;
   mesh.renderOrder = -3;   // ground first, then roads, then everything standing on it
   scene.add(mesh);
   // everything beyond the mapped square
   const far = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: U.edge.value, roughness: 1 }));
-  far.position.y = -1.5;
+  far.position.y = edgeH - 3;
+  far.userData.noTerrain = true;
   scene.add(far);
 }
 
@@ -567,7 +636,10 @@ function dimOutsideCampus() {
 }
 function buildCampusEdge() {
   const pts = [];
-  for (let i = 0; i < meta.campus.length; i += 2) pts.push([meta.campus[i], meta.campus[i + 1]]);
+  if (TER) {
+    const ring = densify([0, ...meta.campus, meta.campus[0], meta.campus[1]], 8);
+    for (let i = 1; i < ring.length - 2; i += 2) pts.push([ring[i], ring[i + 1]]);
+  } else for (let i = 0; i < meta.campus.length; i += 2) pts.push([meta.campus[i], meta.campus[i + 1]]);
   const mat = (opacity, depthTest = true) => new THREE.MeshBasicMaterial({ color: 0xffe2bd, transparent: true, opacity, depthWrite: false, depthTest, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
   // halo, glow, bright core; then a faint copy drawn over trees and roofs so the edge never vanishes under them
   for (const [w, o, d] of [[14, 0.08, true], [6, 0.16, true], [2.2, 0.85, true], [2.2, 0.22, false]]) {
@@ -701,7 +773,7 @@ function buildLabels() {
     el.addEventListener('mouseenter', () => { if (!l.nocard) PL.showCard(l, false); });
     el.addEventListener('mouseleave', () => PL.hideCard(false));
     host.appendChild(el);
-    labels.push({ ...l, el, dy: l.n === 'Bishu Da' ? 17 : 0, pos: new THREE.Vector3(l.x, l.h + (l.k === 'area' || l.k === 'home' ? 30 : 1.5), -l.y), w: l.n.length * 7.2 + 22, rank: rank[l.k], shown: false });
+    labels.push({ ...l, el, dy: l.n === 'Bishu Da' ? 17 : 0, pos: new THREE.Vector3(l.x, H(l.x, l.y) + l.h + (l.k === 'area' || l.k === 'home' ? 30 : 1.5), -l.y), w: l.n.length * 7.2 + 22, rank: rank[l.k], shown: false });
   }
   labels.sort((a, b) => a.rank - b.rank);
 }
@@ -750,8 +822,9 @@ function getView() {
 }
 function setView(v) {
   const h = v.heading * D2R, t = v.tilt * D2R;
-  controls.target.set(v.x, 0, -v.y);
-  camera.position.set(v.x - Math.sin(h) * Math.sin(t) * v.dist, Math.cos(t) * v.dist, -v.y + Math.cos(h) * Math.sin(t) * v.dist);
+  const gy = H(v.x, v.y);
+  controls.target.set(v.x, gy, -v.y);
+  camera.position.set(v.x - Math.sin(h) * Math.sin(t) * v.dist, gy + Math.cos(t) * v.dist, -v.y + Math.cos(h) * Math.sin(t) * v.dist);
   camera.lookAt(controls.target);
 }
 let fly = null;
@@ -890,7 +963,7 @@ $('btn-here').addEventListener('click', () => {
       hereMsg(`You're about ${km < 10 ? km.toFixed(1) : Math.round(km)} km from XLRI, outside this map.`);
       me.on = false; $('me').hidden = true; return;
     }
-    me.on = true; me.acc = p.coords.accuracy; me.pos.set(x, 2, -y);
+    me.on = true; me.acc = p.coords.accuracy; me.pos.set(x, H(x, y) + 2, -y);
     $('me').hidden = false;
     if (me.first) { me.first = false; hereMsg(me.acc > 80 ? `Approximate location (within ${Math.round(me.acc)} m)` : ''); flyTo({ x, y, dist: 320, tilt: 55 }); }
   }, (err) => {
