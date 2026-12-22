@@ -97,4 +97,4 @@ Static three.js site in `site/`, no build step.
 - 2026-12-17: terrain and 360° Street View built and tested locally (desktop and phone); CONTEXT.md created.
 - 2026-12-17: 360° Street View removed at his request; terrain kept.
 - 2026-12-17: terrain pushed live.
-- 2026-12-22: Site health dashboard, error reporting, lighter load and the 17 Dec audit fixes built on branch `site-health` and tested locally. The database part is already applied. Not live yet.
+- 2026-12-22: Site health dashboard, error reporting, lighter load and the 17 Dec audit fixes built on branch `site-health` and tested locally. The database part is already applied. Pushed live the same day on his "Push it live"; live map, visit count, city and a test error all checked.
