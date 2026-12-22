@@ -66,6 +66,24 @@ Static three.js site in `site/`, no build step.
   - Using it means publishing Google imagery, which is outside Google's terms.
 - **Left on the laptop:** the panoramas in `raw/streetview/` (git-ignored, with `index.json` holding positions and headings) and `tools/make_streetview.py`. The viewer code (`site/sv.js`) was deleted.
 
+## Site health: visits and errors (22 Dec 2026)
+- **What:** `/admin` has tabs now. The first, Site health, shows who is on the site now, visitors today / 7 / 30 days, a 30-day chart, pages, how far people get (map, place, question, login), places opened most, devices, rough cities, the last 20 visits, and errors. Each error is one row with a count, a status (New, Investigating, Fixed, Won't fix) and a fix note. An error marked Fixed goes back to New if it happens again.
+- **His input:** "own admin dashboard I want, error reporting I want." The detailed specs are on the Notion project page.
+- **How:** `site/health.js` on every page → `api/t.mjs` on Vercel → `track_visit` / `report_error` in Supabase. Only admin logins can read it (`site_stats`).
+- **Why this way:**
+  - Supabase instead of PostHog (the spec said pick one): already there, no third party, no cookies. The cost is no session replay.
+  - Errors go to Supabase and this dashboard, not to the Notion "Error log" database in the spec. That database doesn't exist yet and would need a Notion token kept in Vercel. It can be added later as a copy.
+  - The small Vercel function exists because only Vercel knows a visitor's rough city. Session replay and scroll depth were left out (the map doesn't scroll).
+- **Privacy:** no cookies, nothing stored on the device. A visitor is a hash of IP + browser with a random salt that changes monthly; the IP is never stored. Emails and phone or roll numbers are stripped in the database. People on one wifi with the same browser count as one. /admin is never counted as a visit.
+- **When the map can't start:** `site/start.js` shows the place list, cards and Ask Me Anything with a "Try again" button instead of a stuck loading screen. Other errors show one calm line for a few seconds.
+
+## Load size and site basics (22 Dec 2026)
+- **What:** 2.6 MB of map data before the map shows, down from 7.8 MB. The map opens on small copies (`ground-small.webp`, `campus-small.webp`, made by `tools/make_previews.py`), then swaps in the untouched originals.
+- **His input:** "Bigger load. Sure ... without actually compromising on quality". So the originals were not re-encoded: at the same quality WebP and AVIF saved almost nothing.
+- **Also done from the 17 Dec audit:** three.js and fonts kept in the repo, page heading, main landmark, canonical link, robots.txt, sitemap, structured data, 404 page, favicon, 1200x630 share image, and the control hint moved to the bottom (shorter on phones).
+- **Left alone on purpose:** browser page zoom stays off (see Zoom above). He said "I don't see what the issue is". No minifying of our own files: there is no build step and Vercel compresses them.
+- **When the address changes to map.xlri.ac.in:** update the canonical, og, twitter and JSON-LD addresses in `index.html`, plus `robots.txt` and `sitemap.xml`.
+
 ## First Circle (separate project)
 - First Circle is a game layer built on Campus View. The live site is https://xlri-campus-quest.vercel.app, and it has its own Supabase project, first-circle.
 - `first-circle-port-prompt.md` (repo root, untracked) is a brief for rebuilding it on the current Campus View. Don't edit Campus View for it.
@@ -79,3 +97,4 @@ Static three.js site in `site/`, no build step.
 - 2026-12-17: terrain and 360° Street View built and tested locally (desktop and phone); CONTEXT.md created.
 - 2026-12-17: 360° Street View removed at his request; terrain kept.
 - 2026-12-17: terrain pushed live.
+- 2026-12-22: Site health dashboard, error reporting, lighter load and the 17 Dec audit fixes built on branch `site-health` and tested locally. The database part is already applied. Not live yet.

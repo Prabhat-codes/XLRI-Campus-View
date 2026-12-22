@@ -4,31 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>XLRI Jamshedpur in 3D</title>
+<script src="health.js"></script>
 <meta name="description" content="Fly around the XLRI Jamshedpur campus and its neighbourhood in 3D: 33,000 buildings raised from open map data over satellite imagery.">
 <meta name="theme-color" content="#0b1016">
 <meta name="author" content="Prabhat N">
 <meta property="og:type" content="website">
+<link rel="canonical" href="https://xlri-campus-view.vercel.app/">
 <meta property="og:url" content="https://xlri-campus-view.vercel.app/">
-<meta property="og:title" content="XLRI Jamshedpur in 3D · made by Prabhat N">
+<meta property="og:title" content="XLRI Jamshedpur in 3D">
 <meta property="og:description" content="Explore the XLRI campus in 3D: find any building, what's open now, where to eat, and ask anything. Made by Prabhat N.">
-<meta property="og:image" content="https://xlri-campus-view.vercel.app/img/loading.jpg">
+<meta property="og:image" content="https://xlri-campus-view.vercel.app/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The XLRI Jamshedpur campus in 3D">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta name="twitter:title" content="XLRI Jamshedpur in 3D">
+<meta name="twitter:description" content="Explore the XLRI campus in 3D: find any building, what's open now, where to eat, and ask anything.">
+<meta name="twitter:image" content="https://xlri-campus-view.vercel.app/img/share.jpg">
+<link rel="preload" href="fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="img/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three": "./vendor/three-0.170.0/three.module.min.js",
+  "three/addons/": "./vendor/three-0.170.0/addons/"
 } }
 </script>
+<link rel="modulepreload" href="vendor/three-0.170.0/three.module.min.js">
+<link rel="modulepreload" href="main.js">
+<link rel="modulepreload" href="places.js">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "XLRI Jamshedpur in 3D", "url": "https://xlri-campus-view.vercel.app/", "applicationCategory": "TravelApplication", "operatingSystem": "Any", "browserRequirements": "Needs WebGL", "isAccessibleForFree": true, "description": "An unofficial 3D map of the XLRI Jamshedpur campus with places, timings and food nearby.", "image": "https://xlri-campus-view.vercel.app/img/share.jpg", "author": {"@type": "Person", "name": "Prabhat N"}, "about": {"@type": "CollegeOrUniversity", "name": "XLRI Jamshedpur", "address": {"@type": "PostalAddress", "addressLocality": "Jamshedpur", "addressRegion": "Jharkhand", "addressCountry": "IN"}}}</script>
 <script src="analytics.js" defer></script>
 </head>
 <body>
+<main>
 <canvas id="view" aria-label="3D map of XLRI Jamshedpur"></canvas>
 <div id="labels" aria-hidden="true"></div>
 <div id="me" hidden><i></i><span>You are here</span></div>
@@ -39,8 +54,7 @@
   <div class="loader-photo" aria-hidden="true"></div>
   <div class="loader-inner">
     <div class="loader-kicker">The campus in 3D</div>
-    <div class="loader-title">XLRI</div>
-    <div class="loader-sub">Jamshedpur</div>
+    <h1><span class="loader-title">XLRI</span> <span class="loader-sub">Jamshedpur</span></h1>
     <div class="loader-bar"><i id="loader-fill"></i></div>
     <div class="loader-msg" id="loader-msg">Fetching the map</div>
   </div>
@@ -70,7 +84,7 @@
   </div>
 </section>
 
-<div class="panel" id="hint">Drag to move · scroll or pinch to zoom · right-drag or Ctrl-drag to turn · WASD to fly</div>
+<div class="panel" id="hint"><span class="mouse">Drag to move · scroll or pinch to zoom · right-drag or Ctrl-drag to turn · WASD to fly</span><span class="touch">Drag to move · pinch to zoom · twist to turn</span></div>
 
 <div class="panel" id="info" hidden role="status"></div>
 
@@ -135,19 +149,22 @@
 <dialog id="about">
   <form method="dialog" class="x"><button aria-label="Close">&times;</button></form>
   <h2>About this map</h2>
-  <p>A 3D model of the XLRI Jamshedpur campus and roughly 5 km around it, built from open data.</p>
+  <p>A 3D model of the XLRI Jamshedpur campus and roughly 5 km around it, built from open data. Find hostels, classrooms, shops and gates, see what is open now, and look up where to eat in town.</p>
   <ul>
     <li><b>Buildings:</b> footprints from Overture Maps (Google Open Buildings, Microsoft ML Buildings and OpenStreetMap).</li>
     <li><b>Names, roads, water:</b> © OpenStreetMap contributors (ODbL).</li>
     <li><b>Ground imagery:</b> Esri World Imagery (Esri, Maxar, Earthstar Geographics).</li>
     <li><b>Timings and phone numbers:</b> shared by students; they can change, so call ahead.</li>
     <li><b>Questions asked in "Ask Me Anything"</b> are saved anonymously (just the question) so missing answers can be added.</li>
+    <li><b>Visits</b> are counted without cookies: which places get opened, the kind of device and the rough city. No names, and nothing is stored on your device for it.</li>
     <li><b>Restaurants in town:</b> dish picks gathered from a student group chat; names, locations and ratings from Google Maps (November 2026). Opening hours not checked.</li>
   </ul>
   <p class="small">Made by <a href="https://wa.me/919987540623" target="_blank" rel="noopener">Prabhat N</a> (WhatsApp for ideas or fixes).</p>
 </dialog>
+</main>
 
-<script type="module" src="main.js"></script>
+<noscript><p class="noscript">This is a 3D map of the XLRI Jamshedpur campus and the town around it, with places, opening hours and restaurants. It needs JavaScript turned on.</p></noscript>
+<script type="module" src="start.js"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://xlri-campus-view.vercel.app/sitemap.xml

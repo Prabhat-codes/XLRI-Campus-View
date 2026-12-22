@@ -3,8 +3,10 @@
   "configurations": [
     {
       "name": "xlri-3d",
-      "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "5173", "--directory", "site"],
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/dev.mjs"
+      ],
       "port": 5173
     }
   ]

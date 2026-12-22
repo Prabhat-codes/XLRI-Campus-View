@@ -56,7 +56,7 @@ function step(msg) {
   if (msg) $('loader-msg').textContent = msg;
 }
 // bump DATA_VERSION whenever site/data changes, so browsers never mix new code with old cached data
-const DATA_VERSION = '11';
+const DATA_VERSION = '12';
 const D = (f) => `data/${f}?v=${DATA_VERSION}`;
 const texLoader = new THREE.TextureLoader();
 const loadTex = (url) => new Promise((res, rej) => texLoader.load(url, res, undefined, rej));
@@ -137,8 +137,8 @@ async function boot() {
     fetch(D('meta.json')).then((r) => r.json()).then((v) => (step('Laying out streets'), v)),
     fetch(D('buildings.bin')).then((r) => r.arrayBuffer()).then((v) => (step('Reading building footprints'), v)),
     fetch(D('trees.bin')).then((r) => r.arrayBuffer()).then((v) => (step('Counting trees'), v)),
-    loadTex(D('ground.jpg')).then((v) => (step('Unrolling the satellite image'), v)),
-    loadTex(D('campus.jpg')).then((v) => (step('Sharpening the campus'), v)),
+    loadTex(D('ground-small.webp')).then((v) => (step('Unrolling the satellite image'), v)),
+    loadTex(D('campus-small.webp')).then((v) => (step('Sharpening the campus'), v)),
     fetch(D('places.json')).then((r) => (r.ok ? r.json() : { places: [] })).catch(() => ({ places: [] })),
     fetch(D('restaurants.json')).then((r) => (r.ok ? r.json() : { restaurants: [] })).catch(() => ({ restaurants: [] })),
     fetch(D('contacts.json')).then((r) => (r.ok ? r.json() : { contacts: [] })).catch(() => ({ contacts: [] })),
@@ -209,6 +209,29 @@ async function boot() {
   setTimeout(() => flyTo(HOME, 4200), 500);
   setTimeout(() => { mapReady = true; }, 4900);   // zoom stays locked until the opening flight has landed
   setTimeout(() => $('hint').classList.add('gone'), 9000);
+  sharpen().catch((err) => window.siteHealth?.report(err, 'loading the full-size satellite image', true));   // the map keeps the small one
+}
+// The map opens on small copies of the satellite images; the original full-size ones replace them here.
+async function sharpen() {
+  const get = async (f) => { const img = new Image(); img.src = D(f); await img.decode(); return satTexture(new THREE.Texture(img)); };
+  const campus = get('campus.jpg'), ground = campus.then(() => get('ground.jpg'));   // campus first: it's what people look at
+  ground.catch(() => {});
+  for (const [key, loading] of [['hi', campus], ['ground', ground]]) {
+    const tex = await loading;
+    while (busy()) await new Promise((r) => setTimeout(r, 200));   // never during a flight, where the upload would show as a stutter
+    tex.needsUpdate = true;
+    renderer.initTexture(tex);
+    const old = satTex[key].value;
+    satTex[key].value = tex;
+    if (key === 'ground') satTex.mat.map = tex;
+    old.dispose();
+  }
+  window.__map.sharp = true;
+}
+function satTexture(t) {
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
 }
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
 
@@ -267,16 +290,13 @@ function raiseOntoTerrain() {
 // ---------------------------------------------------------------- ground
 function buildGround(tex, hi) {
   const [x0, y0, x1, y1] = meta.bounds;
-  for (const t of [tex, hi]) {
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  }
+  satTexture(tex); satTexture(hi);
   const [cx0, cy0, cx1, cy1] = meta.campusImage;
   const rect = new THREE.Vector4((cx0 - x0) / (x1 - x0), (cy0 - y0) / (y1 - y0), (cx1 - x0) / (x1 - x0), (cy1 - y0) / (y1 - y0));
   satTex = { ground: { value: tex }, hi: { value: hi }, rect: { value: rect }, bounds: { value: new THREE.Vector4(x0, y0, x1, y1) } };
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0 });
+  const mat = satTex.mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0 });
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uHi = { value: hi };
+    sh.uniforms.uHi = satTex.hi;
     sh.uniforms.uHiRect = { value: rect };
     sh.uniforms.uEdge = U.edge;
     sh.fragmentShader = sh.fragmentShader
@@ -1059,7 +1079,4 @@ function frame(now) {
 }
 
 window.__map = { renderer, scene, camera, composer, controls, flyTo, setTime };   // handy from the console
-boot().catch((err) => {
-  console.error(err);
-  $('loader-msg').textContent = 'Could not load the map: ' + err.message;
-});
+export const ready = boot();   // start.js shows the place list instead if this fails

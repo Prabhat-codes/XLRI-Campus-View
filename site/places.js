@@ -268,6 +268,7 @@ function phoneLink(phone, label) {
 function statusPill(st) { return st.text ? el('span', 'pill ' + st.state, st.text) : null; }
 
 // ---------------------------------------------------------------- setup
+export let directory = null;   // set once setupPlaces has run
 export function setupPlaces(data, { goTo }, food = {}, people = {}) {
   setContacts(people.contacts || []);
   const restaurants = food.restaurants || [];
@@ -346,7 +347,7 @@ export function setupPlaces(data, { goTo }, food = {}, people = {}) {
   function showCard(l, pin) {
     clearTimeout(hideTimer);
     if (!l || (!byName.get(l.n) && !l.d)) { if (pin) { pinned = null; card.hidden = true; } return; }
-    if (pin) pinned = l;
+    if (pin) { pinned = l; window.siteHealth?.event('place', l.n.trim()); }
     render(l);
   }
   function hideCard(force) {
@@ -372,7 +373,13 @@ export function setupPlaces(data, { goTo }, food = {}, people = {}) {
   }
   function reply(q, source = 'typed') {
     say('me', q);
-    const a = answer(q);
+    let a;
+    try { a = answer(q); } catch (err) {
+      window.siteHealth?.report(err, 'answering a question', true);
+      say('bot', "I couldn't answer that. Please try again.");
+      return;
+    }
+    window.siteHealth?.event('ask', a.items.length ? 'Answered' : 'No answer');
     logQuestion(q, a, source);
     const box = document.createDocumentFragment();
     if (a.intro) box.append(el('p', null, a.intro));
@@ -450,11 +457,11 @@ export function setupPlaces(data, { goTo }, food = {}, people = {}) {
     try {
       const sb = await supa();
       const { error } = await sb.auth.signInWithPassword({ email: toEmail(user), password: pw });
-      if (error) return false;
+      if (error) return error.status === 400 ? false : 'offline';   // 400 = wrong username or password
       if (await loadNumbers()) return true;
       await sb.auth.signOut();   // signed in but not allowed to see numbers
       return false;
-    } catch { return false; }
+    } catch { return 'offline'; }
   }
   if (hasSession()) loadNumbers().catch(() => {});
   try { localStorage.removeItem('xlri-campus-code'); localStorage.removeItem('xlri-login'); } catch {}   // old unlock methods
@@ -486,7 +493,9 @@ export function setupPlaces(data, { goTo }, food = {}, people = {}) {
     btn.disabled = true; btn.classList.add('busy'); btn.textContent = 'Logging in';
     const ok = await login(user, pw);
     btn.disabled = false; btn.classList.remove('busy'); btn.textContent = 'Log in';
+    if (ok === 'offline') { fail("Couldn't reach the login service. Check your connection and try again."); return; }
     if (!ok) { fail("That username and password didn't match. Check with the admin who gave you the login."); $('unlock-code').select(); return; }
+    window.siteHealth?.event('login');
     $('unlock-code').value = ''; msg.textContent = 'Logins are given out by the admin. There is no sign-up.';
     // a short tick, the initials chip pops in, then the panel tucks itself away
     $('acct-in').hidden = true; $('acct-done').hidden = false;
@@ -528,5 +537,6 @@ export function setupPlaces(data, { goTo }, food = {}, people = {}) {
   });
   $('chat-close').addEventListener('click', () => { chat.hidden = true; $('chat-btn').hidden = false; });
 
-  return { get: (n) => byName.get(n), showCard, hideCard, openSearch, restaurants };
+  directory = { get: (n) => byName.get(n), showCard, hideCard, openSearch, restaurants };
+  return directory;
 }

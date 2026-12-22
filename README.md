@@ -1,14 +1,14 @@
 # XLRI Jamshedpur in 3D
 
-A browser 3D map of the XLRI campus and about 5 km around it. Everything the site needs is in `site/` — plain HTML, CSS and one JavaScript module, no build step. Three.js loads from the jsDelivr CDN.
+A browser 3D map of the XLRI campus and about 5 km around it. Everything the site needs is in `site/` — plain HTML, CSS and one JavaScript module, no build step. Three.js 0.170 and the fonts are kept in `site/vendor/` and `site/fonts/`.
 
 ## Run locally
 
 ```bash
-python -m http.server 5173 --directory site
+node tools/dev.mjs
 ```
 
-Then open http://localhost:5173.
+Then open http://localhost:5173. This serves the site with its short addresses and runs `api/t.mjs`; visits and errors from it are saved as "dev", apart from the live numbers. `http://localhost:5173/?nowebgl` shows the page as it looks when the 3D map can't run. Questions typed into Ask Me Anything are saved to the real list, even from here.
 
 ## Deploy to Vercel
 
@@ -56,6 +56,12 @@ Returns `{"ok":true,"created":[{"user":"pgdm25042","pw":"..."}],"skipped":[],"fa
 Edit `tools/private/campus.json`, run `python tools/build_campus_data.py`, then run the generated
 `tools/private/campus_upload.sql` in the Supabase SQL editor.
 
+### Site health (visits and errors)
+
+`/admin` opens on **Site health**: visitors, pages, how far people get, and errors with a status and a note.
+`site/health.js` (every page) sends to `api/t.mjs` (Vercel function), which calls `track_visit` or `report_error` in Supabase.
+Tables and functions: `supabase/migrations/20261222_site_health.sql`. No secret or environment variable is needed.
+
 ## Rebuild the data
 
 The raw downloads live in `raw/` (not committed). To regenerate `site/data/`:
@@ -65,6 +71,7 @@ python -m venv tools/.venv
 tools/.venv/Scripts/python -m pip install overturemaps pillow numpy
 tools/.venv/Scripts/overturemaps download --bbox=86.1655,22.790,86.2145,22.835 -f geojson --type=building -o raw/overture_buildings.geojson
 tools/.venv/Scripts/python tools/fetch_tiles.py
+tools/.venv/Scripts/python tools/make_previews.py
 tools/.venv/Scripts/python tools/bake.py
 ```
 

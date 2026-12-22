@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex">
 <title>Campus Map Admin · XLRI</title>
 <meta name="theme-color" content="#0b1016">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="health.js" data-track="off"></script>
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
   :root { --ink: #0b1016; --card: #141b24; --line: rgba(255,255,255,.1); --text: #eef2f6; --dim: #9aa8b6; --accent: #f08a4b; --bad: #f2a19a; }
   * { box-sizing: border-box; }
@@ -37,6 +37,49 @@
   td .act.del { color: var(--bad); }
   .scroll { overflow-x: auto; }
   [hidden] { display: none !important; }
+  select { font: inherit; color: inherit; background: #0f151d; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  main.wide { max-width: 1080px; }
+  #tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+  #tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--dim); font: 500 14px Inter, sans-serif; padding: 11px 12px; cursor: pointer; white-space: nowrap; }
+  #tabs button[aria-selected="true"] { color: var(--text); border-color: var(--accent); }
+  button:focus-visible, summary:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  /* site health */
+  .health { display: flex; flex-direction: column; gap: 18px; margin-top: 14px; }
+  .health-bar .btn { padding: 10px 14px; }
+  .health h2 { margin: 0; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+  .stat span, .stat small { color: var(--dim); font-size: 13px; }
+  .stat strong { font-size: 30px; line-height: 1.2; font-weight: 600; }
+  .stat.bad small { color: var(--bad); }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; align-items: start; }
+  .two > * { min-width: 0; }
+  .bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+  .bar-top { display: flex; justify-content: space-between; gap: 12px; }
+  .bar-top span { overflow-wrap: anywhere; }
+  .bar-top b { font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bar-track { height: 6px; margin-top: 5px; }
+  .bar-track i { display: block; height: 100%; min-width: 2px; background: #d9722f; border-radius: 0 4px 4px 0; }
+  .days { position: relative; display: flex; gap: 2px; height: 170px; margin: 40px 0 0 34px; border-bottom: 1px solid rgba(255,255,255,.25); }
+  .days .grid { position: absolute; left: -34px; right: 0; height: 0; line-height: 0; font-size: 12px; color: var(--dim); pointer-events: none; }
+  .days .grid::after { content: ""; position: absolute; left: 34px; right: 0; top: 0; border-top: 1px solid rgba(255,255,255,.08); }
+  .day { flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; background: none; border: 0; padding: 0; cursor: default; position: relative; }
+  .day i { display: block; width: 100%; max-width: 22px; background: #d9722f; border-radius: 4px 4px 0 0; }
+  .day:hover i, .day:focus i { background: #f3a273; }
+  .tip { position: absolute; bottom: calc(100% + 4px); transform: translateX(-50%); display: flex; flex-direction: column; background: #0b1016; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; font-size: 12px; white-space: nowrap; pointer-events: none; z-index: 2; }
+  .tip span { color: var(--dim); }
+  .axis { display: flex; justify-content: space-between; margin-left: 34px; color: var(--dim); font-size: 12px; }
+  details summary { cursor: pointer; font-size: 13px; color: var(--dim); padding: 4px 0; }
+  .err { border-top: 1px solid var(--line); padding-top: 8px; }
+  .err summary { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; color: var(--text); font-size: 14px; }
+  .err-msg { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+  .state { font-size: 12px; font-weight: 600; color: var(--bad); border: 1px solid currentColor; border-radius: 6px; padding: 1px 7px; }
+  .state.done, .good { color: #7fcf9f; }
+  .good { margin: 0; }
+  .err dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 8px 0; font-size: 13px; }
+  .err dt { color: var(--dim); } .err dd { margin: 0; overflow-wrap: anywhere; }
+  .err pre { margin: 0 0 10px; padding: 10px; background: #0f151d; border-radius: 8px; font-size: 12px; overflow: auto; max-height: 240px; }
+  .err .btn { align-self: flex-end; } .err .row { align-items: flex-end; padding-bottom: 8px; } .grow { flex: 1 1 200px; }
 </style>
 </head>
 <body>
@@ -58,6 +101,14 @@
   </form>
 
   <section id="panel" hidden>
+    <div id="tabs" role="tablist" aria-label="Admin sections">
+      <button role="tab" type="button" id="t-health" aria-controls="p-health">Site health</button>
+      <button role="tab" type="button" id="t-logins" aria-controls="p-logins">Logins</button>
+      <button role="tab" type="button" id="t-stores" aria-controls="p-stores">Stores</button>
+      <button role="tab" type="button" id="t-messages" aria-controls="p-messages">Feedback and questions</button>
+    </div>
+    <div role="tabpanel" id="p-health" aria-labelledby="t-health"></div>
+    <div role="tabpanel" id="p-logins" aria-labelledby="t-logins" hidden>
     <div class="box">
       <h2>Add logins</h2>
       <p class="hint">One person per line: <b>username</b>, optionally followed by a comma and their name. Example: <code>pgdm25042, Riya Sen</code>. Each gets a random password, shown only once below, so copy it then. Usernames that already exist are skipped.</p>
@@ -82,14 +133,18 @@
       </div>
       <p class="msg" id="list-msg" role="status"></p>
     </div>
-    <div class="box" style="margin-top:18px">
+    </div>
+    <div role="tabpanel" id="p-stores" aria-labelledby="t-stores" hidden>
+    <div class="box">
       <h2>Stores (Open/Closed page)</h2>
       <p class="hint">Each store logs in on its QR page with its password. "New password" makes a random one; "Set" uses the one you type.</p>
       <div class="scroll"><table><thead><tr><th>Store</th><th>Status</th><th></th></tr></thead><tbody id="stores"></tbody></table></div>
       <p class="msg" id="store-msg" role="status"></p>
     </div>
 
-    <div class="box" style="margin-top:18px">
+    </div>
+    <div role="tabpanel" id="p-messages" aria-labelledby="t-messages" hidden>
+    <div class="box">
       <div class="row" style="justify-content:space-between"><h2>Feedback</h2><button class="btn ghost" id="more-fb">Load</button></div>
       <div class="scroll"><table><thead><tr><th>When</th><th>Type</th><th>Message</th><th>From</th></tr></thead><tbody id="fb-list"></tbody></table></div>
     </div>
@@ -99,11 +154,13 @@
       <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="q-unans" style="width:auto"> Only ones it couldn't answer</label>
       <div class="scroll"><table><thead><tr><th>When</th><th>Question</th><th>Answered?</th></tr></thead><tbody id="q-list"></tbody></table></div>
     </div>
+    </div>
     <button class="btn ghost" id="out" style="margin-top:18px">Log out</button>
   </section>
 </main>
 <script type="module">
   import { supa, toEmail } from './supa.js';
+  import { setupHealth } from './admin-health.js';
   const $ = (id) => document.getElementById(id);
   let USERS = [], sb = null;
   async function call(body) {
@@ -145,14 +202,30 @@
       await sb.auth.signOut(); return;
     }
     $('gate').hidden = true; $('panel').hidden = false;
-    loadStores().catch(() => {}); loadFeedback(); loadQuestions();
+    showTab(location.hash.slice(1) || 'health');
+    setupHealth($('p-health'), sb);
+    loadStores().catch(() => { $('store-msg').textContent = 'Could not load the stores. Reload the page to try again.'; }); loadFeedback(); loadQuestions();
   }
+  const TABS = ['health', 'logins', 'stores', 'messages'];
+  function showTab(name) {
+    if (!TABS.includes(name)) name = 'health';
+    for (const t of TABS) { $('t-' + t).setAttribute('aria-selected', t === name); $('t-' + t).tabIndex = t === name ? 0 : -1; $('p-' + t).hidden = t !== name; }
+    document.querySelector('main').classList.toggle('wide', name === 'health');
+    history.replaceState(null, '', '#' + name);
+  }
+  for (const t of TABS) $('t-' + t).addEventListener('click', () => showTab(t));
+  $('tabs').addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    const next = TABS[(TABS.indexOf(document.activeElement.id.slice(2)) + step + TABS.length) % TABS.length];
+    showTab(next); $('t-' + next).focus();
+  });
 
   $('gate').addEventListener('submit', async (e) => {
     e.preventDefault();
     $('gate-msg').className = 'msg'; $('gate-msg').textContent = 'Checking…';
     const { error } = await sb.auth.signInWithPassword({ email: toEmail($('auser').value), password: $('apw').value });
-    if (error) { $('gate-msg').className = 'msg err'; $('gate-msg').textContent = 'Wrong email/username or password.'; return; }
+    if (error) { $('gate-msg').className = 'msg err'; $('gate-msg').textContent = error.status === 400 ? 'Wrong email/username or password.' : 'Could not reach the login service. Try again.'; return; }
     enter(false);
   });
   $('find').addEventListener('input', draw);
