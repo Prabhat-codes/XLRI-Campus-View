@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "supabase-campus-view": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=emdgbvftdjiyozwncgij&read_only=true",
+      "headers": {
+        "Authorization": "Bearer ${SUPABASE_CAMPUS_VIEW_PAT}"
+      }
+    }
+  }
+}

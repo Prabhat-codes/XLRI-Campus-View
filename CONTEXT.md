@@ -98,3 +98,9 @@ Static three.js site in `site/`, no build step.
 - 2026-12-17: 360° Street View removed at his request; terrain kept.
 - 2026-12-17: terrain pushed live.
 - 2026-12-22: Site health dashboard, error reporting, lighter load and the 17 Dec audit fixes built on branch `site-health` and tested locally. The database part is already applied. Pushed live the same day on his "Push it live"; live map, visit count, city and a test error all checked.
+
+## Per-folder Supabase link (.mcp.json), 29 Dec 2026
+- What: `.mcp.json` gives any Claude Code session opened in this folder a Supabase server named `supabase-campus-view`, locked to this project (ref emdgbvftdjiyozwncgij) and read-only.
+- Why: his standing rule since 29 Dec 2026, "this should be across all projects i do rn and in the future". He runs two Claude accounts on the laptop, and per-folder access means neither has to switch connectors.
+- Token: a Supabase personal access token in the Windows user variable `SUPABASE_CAMPUS_VIEW_PAT`, set by him with setx. Never in the repo.
+- Log: 29 Dec 2026, added .mcp.json (Claude, main app). Not yet tested.
