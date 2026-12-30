@@ -129,3 +129,8 @@ Static three.js site in `site/`, no build step.
 - Log: 30 Dec 2026 (Claude, main app).
 
 - 30 Dec 2026, live: switched on his "Yes, go live". Checked the old database had no changes since the copy and that logins matched, merged nothing (no writes during the switch), published (deploy automatic on push to main), and checked the live site against the new project: public reads and visit counting work; signed-in Campus View pages were not tested live. The old project stays as it is, unused, as a fallback. `.mcp.json` now points at the Portfolio project (same token variable). Rollback if ever needed: revert the switch commit on main and redeploy; data written after the switch would then need copying back.
+
+## Food wording and data export (30 Dec 2026)
+- Restaurants show one "Recommended" list. The "unconfirmed" text and the hollow pins are gone, on his words: "remove 'unconfirmed' from the food menu places" and "trust that whatever chats i had given you and whatever you had gotten is correct". The old flags (`t`, `confirmed`) stay in `restaurants.json`, unused.
+- Data export for someone building their own database: `python tools/private/export/make_export.py` writes `xlri-campus-data.zip` (contacts, places, dishes and a guide). It is in the git-ignored private folder because it holds real phone numbers. Logins, passwords, feedback, questions and visit data are left out on purpose.
+- Log: 30 Dec 2026, wording tested locally on all 25 restaurant cards; export test-loaded into a database.

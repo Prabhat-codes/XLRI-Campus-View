@@ -137,7 +137,7 @@ function matchDishes(p, qn, tokens) {
   for (const [q, dish] of CATEGORY) if (q.test(qn)) for (const d of p.dishes) if (dish.test(d.d.toLowerCase()) && !hit.includes(d)) hit.push(d);
   return hit;
 }
-const dishText = (d) => d.d + (d.t ? ' (unconfirmed)' : '') + (d.mixed ? ' (mixed reviews)' : '');
+const dishText = (d) => d.d + (d.mixed ? ' (mixed reviews)' : '');
 const ratingText = (r) => (r.rating ? `\u2605 ${r.rating}` : '');
 export function search(q, limit = 8) {
   const qn = norm(q);
@@ -175,8 +175,8 @@ export function answer(q, now = nowIST()) {
       if (p.kind === 'restaurant') {
         if (wantsPhone) return { place: p, line: "I don't have their number. Google Maps has it:", link: p.mapsUrl };
         if (wantsTime) return { place: p, line: "I haven't checked their opening hours. Google Maps has them:", link: p.mapsUrl };
-        const sure = p.dishes.filter((d) => !d.t).slice(0, 6).map(dishText), maybe = p.dishes.filter((d) => d.t).slice(0, 5).map((d) => d.d);
-        return { place: p, line: `${p.closed ? p.closed + '. ' : ''}${ratingText(p)} · ${p.area}. ${sure.length ? 'Recommended: ' + sure.join(', ') + '. ' : ''}${maybe.length ? 'Possible, unconfirmed: ' + maybe.join(', ') + '.' : ''}${p.skip.length ? ' Skip: ' + p.skip.map((d) => d.d).join(', ') + '.' : ''}`, link: p.mapsUrl };
+        const picks = p.dishes.slice(0, 10).map(dishText);
+        return { place: p, line: `${p.closed ? p.closed + '. ' : ''}${ratingText(p)} · ${p.area}. ${picks.length ? 'Recommended: ' + picks.join(', ') + '.' : ''}${p.skip.length ? ' Skip: ' + p.skip.map((d) => d.d).join(', ') + '.' : ''}`, link: p.mapsUrl };
       }
       const st = status(p, now);
       const people = CONTACTS.filter((c) => c.place === p.name && !(c.phones.length === 1 && c.phones[0] === p.phone));   // skip a repeat of the place's own number
@@ -293,14 +293,13 @@ export function setupPlaces(data, { goTo }, food = {}, people = {}) {
       card.append(el('div', 'sub', title));
       const ul = el('ul', 'dishes');
       for (const d of items) {
-        const li = el('li', d.c === 'high' && !d.t ? 'hi' : null, d.d);
+        const li = el('li', d.c === 'high' ? 'hi' : null, d.d);
         if (d.mixed) li.append(el('span', 'mixed', ' mixed reviews'));
         ul.append(li);
       }
       card.append(ul);
     };
-    list('Recommended', p.dishes.filter((d) => !d.t));
-    list('Possible, unconfirmed', p.dishes.filter((d) => d.t));
+    list('Recommended', p.dishes);
     if (p.skip.length) card.append(el('p', 'skip', 'Skip: ' + p.skip.map((d) => d.d + (d.why ? ` (${d.why})` : '')).join('; ')));
     for (const n of p.notes.slice(0, 2)) card.append(el('p', 'note', n));
     const a = el('a', 'phone', 'Open in Google Maps \u2197');

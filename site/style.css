@@ -245,8 +245,7 @@ dialog h2 { font: 600 26px "Cormorant Garamond", Georgia, serif; }
 .msg .maplink:hover { text-decoration: underline; }
 /* pills wrap instead of spilling past the card */
 .pill { white-space: normal; display: inline-block; max-width: 100%; line-height: 1.35; }
-/* restaurant pins: solid = recommended dishes, hollow = only unconfirmed ones, grey = closed or unknown */
-.lb.food.maybe::before { background: transparent; box-shadow: inset 0 0 0 2px #ff7a5c, 0 0 0 2px rgba(11, 16, 22, 0.75); }
+/* restaurant pins: solid = open, grey = closed or unknown */
 .lb.food.shut { color: #aab3bc; }
 .lb.food.shut::before { background: #7d8792; box-shadow: 0 0 0 2px rgba(11, 16, 22, 0.75); }
 #info ul.contacts, .msg ul { list-style: none; }

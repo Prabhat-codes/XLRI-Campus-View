@@ -783,7 +783,7 @@ function buildLabels() {
   const rank = { home: -1, area: 0, water: 1, poi: 2, food: 2.2, road: 2.5, campus: 3 };
   // restaurants in town get pins too, when they fall inside the mapped square
   const [bx0, by0, bx1, by1] = meta.bounds;
-  const food = (PL.restaurants || []).map((r) => ({ n: r.name, x: (r.lng - meta.origin[1]) * meta.mx, y: (r.lat - meta.origin[0]) * meta.my, h: 3, k: 'food', cls: (r.confirmed ? '' : ' maybe') + (r.closed ? ' shut' : '') }))
+  const food = (PL.restaurants || []).map((r) => ({ n: r.name, x: (r.lng - meta.origin[1]) * meta.mx, y: (r.lat - meta.origin[0]) * meta.my, h: 3, k: 'food', cls: (r.closed ? ' shut' : '') }))
     .filter((l) => l.x > bx0 && l.x < bx1 && l.y > by0 && l.y < by1);
   for (const l of [{ n: 'XLRI', x: 0, y: 0, h: 0, k: 'home' }, ...meta.labels, ...food]) {
     const el = document.createElement('div');
