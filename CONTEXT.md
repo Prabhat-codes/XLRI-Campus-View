@@ -104,3 +104,8 @@ Static three.js site in `site/`, no build step.
 - Why: his standing rule since 29 Dec 2026, "this should be across all projects i do rn and in the future". He runs two Claude accounts on the laptop, and per-folder access means neither has to switch connectors.
 - Token: a Supabase personal access token in the Windows user variable `SUPABASE_CAMPUS_VIEW_PAT`, set by him with setx. Never in the repo.
 - Log: 29 Dec 2026, added .mcp.json (Claude, main app). Not yet tested.
+
+## Folder location, 30 Dec 2026
+
+- The repo now lives at `D:/Projects/XLRI-Campus-View` (moved from `D:/MBA/XLRI/XLRI-Campus-View` on his ask: "bring over campus quest and campus view to projects itself"). Git, the Vercel link and `.mcp.json` move with the folder; nothing in the code depended on the old path.
+- Log: 30 Dec 2026, folder moved (Claude, main app).
