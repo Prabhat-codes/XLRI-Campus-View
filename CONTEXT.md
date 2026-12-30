@@ -118,3 +118,12 @@ Static three.js site in `site/`, no build step.
 - Locked down: the schema is not usable by the public (anon) or logged-in keys, and every table has row level security on.
 - Local copy of the same export: `D:\Backups\Supabase\2026-12-30\campus_view.json` (has phone numbers; not in git).
 - Log: 30 Dec 2026, copied (Claude, main app).
+
+## Switch to the shared Portfolio Supabase project (in progress, 30 Dec 2026)
+
+- His words: "switch them to his one" (this one: the Portfolio website project, ref wabwirmejlvqorsjzokv, same Supabase login as Kaamana).
+- Built there, in schema `campus_view`: every table with defaults, keys, links and indexes; all functions (search_path pointed at the schema); access rules; permissions; row level security. Schema added to the Data API list (public, graphql_public, campus_quest, campus_view). Admin server function redeployed as `campus-view-admin-users` (the old name clashed between the two sites), limited to this site's own logins because the login list is shared with Kaamana and the other campus site.
+- Code on branch `switch-to-portfolio-db` (not main, so nothing is live yet): new URL and public key, `db: { schema }` on the client, Accept-Profile/Content-Profile on plain REST calls, realtime schema, the new function name.
+- Tested on localhost and by API: reads, access refusals for visitors, visit and error counting (test rows deleted).
+- Left before going live: logins copied with their password hashes, a fresh copy of the data right before the switch, then merge to main and deploy on his go.
+- Log: 30 Dec 2026 (Claude, main app).
