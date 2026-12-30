@@ -109,3 +109,12 @@ Static three.js site in `site/`, no build step.
 
 - The repo now lives at `D:/Projects/XLRI-Campus-View` (moved from `D:/MBA/XLRI/XLRI-Campus-View` on his ask: "bring over campus quest and campus view to projects itself"). Git, the Vercel link and `.mcp.json` move with the folder; nothing in the code depended on the old path.
 - Log: 30 Dec 2026, folder moved (Claude, main app).
+
+## Copy of the database in the Portfolio Supabase project, 30 Dec 2026
+
+- What: every table and row of this project's Supabase (public schema) was copied into the schema `campus_view` of the "Portfolio website" project (ref wabwirmejlvqorsjzokv, org "prabhat's projects", the same Supabase account as Kaamana). Fingerprints of all tables matched the original.
+- Why: his ask, "just copy the tables and create them as new in the same project", so the data also sits under the Supabase login whose token works in both Claude apps.
+- What it is not: a switch. The live site still reads and writes the original database (Reboot org), so the copy goes stale from 30 Dec. Logins (auth users), access rules, functions and triggers were not copied, only table structure, primary keys and rows.
+- Locked down: the schema is not usable by the public (anon) or logged-in keys, and every table has row level security on.
+- Local copy of the same export: `D:\Backups\Supabase\2026-12-30\campus_view.json` (has phone numbers; not in git).
+- Log: 30 Dec 2026, copied (Claude, main app).
