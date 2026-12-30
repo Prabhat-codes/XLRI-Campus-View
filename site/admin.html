@@ -164,7 +164,7 @@
   const $ = (id) => document.getElementById(id);
   let USERS = [], sb = null;
   async function call(body) {
-    const { data, error } = await sb.functions.invoke('admin-users', { body });
+    const { data, error } = await sb.functions.invoke('campus-view-admin-users', { body });
     if (error) { let e = 'network'; try { e = (await error.context.json()).error; } catch {} throw new Error(e); }
     return data;
   }
