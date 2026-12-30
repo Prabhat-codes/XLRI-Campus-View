@@ -133,4 +133,4 @@ Static three.js site in `site/`, no build step.
 ## Food wording and data export (30 Dec 2026)
 - Restaurants show one "Recommended" list. The "unconfirmed" text and the hollow pins are gone, on his words: "remove 'unconfirmed' from the food menu places" and "trust that whatever chats i had given you and whatever you had gotten is correct". The old flags (`t`, `confirmed`) stay in `restaurants.json`, unused.
 - Data export for someone building their own database: `python tools/private/export/make_export.py` writes `xlri-campus-data.zip` (contacts, places, dishes and a guide). It is in the git-ignored private folder because it holds real phone numbers. Logins, passwords, feedback, questions and visit data are left out on purpose.
-- Log: 30 Dec 2026, wording tested locally on all 25 restaurant cards; export test-loaded into a database.
+- Log: 30 Dec 2026, wording tested locally on all 25 restaurant cards, then pushed live on his "Push it live" and checked there; export test-loaded into a database.
