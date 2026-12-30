@@ -127,3 +127,5 @@ Static three.js site in `site/`, no build step.
 - Tested on localhost and by API: reads, access refusals for visitors, visit and error counting (test rows deleted).
 - Left before going live: logins copied with their password hashes, a fresh copy of the data right before the switch, then merge to main and deploy on his go.
 - Log: 30 Dec 2026 (Claude, main app).
+
+- 30 Dec 2026, live: switched on his "Yes, go live". Checked the old database had no changes since the copy and that logins matched, merged nothing (no writes during the switch), published (deploy automatic on push to main), and checked the live site against the new project: public reads and visit counting work; signed-in Campus View pages were not tested live. The old project stays as it is, unused, as a fallback. `.mcp.json` now points at the Portfolio project (same token variable). Rollback if ever needed: revert the switch commit on main and redeploy; data written after the switch would then need copying back.

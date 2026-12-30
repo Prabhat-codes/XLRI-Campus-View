@@ -44,7 +44,7 @@ passwords are in `tools/private/` (git-ignored, this computer only).
 ### Create logins from a script (API)
 
 ```bash
-curl -X POST https://emdgbvftdjiyozwncgij.supabase.co/functions/v1/admin-users   -H "x-admin-key: YOUR_KEY" -H "Content-Type: application/json"   -d '{"action":"add","users":[{"username":"pgdm25042","name":"Riya Sen"}]}'
+curl -X POST https://wabwirmejlvqorsjzokv.supabase.co/functions/v1/campus-view-admin-users   -H "x-admin-key: YOUR_KEY" -H "Content-Type: application/json"   -d '{"action":"add","users":[{"username":"pgdm25042","name":"Riya Sen"}]}'
 ```
 
 Returns `{"ok":true,"created":[{"user":"pgdm25042","pw":"..."}],"skipped":[],"failed":[]}`. A user's
